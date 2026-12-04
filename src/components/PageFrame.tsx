@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { NavLink, useLocation } from 'react-router'
+import { Link, NavLink, useLocation } from 'react-router'
 import type { ReactNode } from 'react'
 
 function linkClass({ isActive }: { isActive: boolean }) {
@@ -20,15 +20,23 @@ export function PageFrame({ title, children }: { title: string; children: ReactN
   return (
     <div className="page">
       <header className="page-bar">
-        <NavLink to="/" end className={setsActive ? 'text-link is-active' : 'text-link'}>
-          Подборки
-        </NavLink>
-        <NavLink to="/birds" className={linkClass}>
-          Карточки
-        </NavLink>
-        <NavLink to="/atlas" className={linkClass}>
-          Атлас
-        </NavLink>
+        <nav className="page-bar-inner">
+          <span className="page-links">
+            <Link
+              to="/"
+              className={setsActive ? 'text-link is-active' : 'text-link'}
+              aria-current={setsActive ? 'page' : undefined}
+            >
+              Подборки
+            </Link>
+            <NavLink to="/birds" className={linkClass}>
+              Карточки
+            </NavLink>
+          </span>
+          <NavLink to="/atlas" className={(state) => `page-atlas ${linkClass(state)}`}>
+            Атлас
+          </NavLink>
+        </nav>
       </header>
       <div className="sheet">{children}</div>
     </div>

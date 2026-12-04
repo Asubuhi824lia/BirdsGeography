@@ -182,7 +182,7 @@ export default function SetViewPage() {
       <aside className="panel set-panel">
         <header className="panel-head">
           <div className="panel-nav">
-            <Link className="text-link" to="/">
+            <Link className="text-link eyebrow" to="/">
               Подборки
             </Link>
             <span className="panel-links">
