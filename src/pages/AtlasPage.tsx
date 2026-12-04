@@ -24,9 +24,14 @@ export default function AtlasPage() {
         onToggle={toggle}
         onClear={() => setSelectedIds([])}
         headerExtra={
-          <Link className="text-link" to="/birds">
-            Карточки птиц
-          </Link>
+          <span className="panel-links">
+            <Link className="text-link" to="/">
+              Подборки
+            </Link>
+            <Link className="text-link" to="/birds">
+              Карточки
+            </Link>
+          </span>
         }
       />
       <WorldMap selected={selected} />

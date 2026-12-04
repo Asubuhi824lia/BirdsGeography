@@ -56,31 +56,86 @@ function paintKinds(selectedIds: string[]) {
   return { selected, kinds }
 }
 
-export function RangeThumb({ regionIds, view }: { regionIds: string[]; view: RangeView | null }) {
+export function RangeThumb({
+  regionIds,
+  view,
+  layers,
+  crop = 'slice',
+}: {
+  regionIds: string[]
+  view: RangeView | null
+  layers?: { regionIds: string[]; color: string }[]
+  crop?: 'slice' | 'meet'
+}) {
   const drawn = useMemo(() => {
+    if (layers && layers.length > 0) {
+      const fills = new Map<string, string>()
+      const placeFills = new Map<string, string>()
+      for (const layer of layers) {
+        const painted = paintKinds(layer.regionIds)
+        for (const key of painted.kinds.keys()) {
+          if (!fills.has(key)) fills.set(key, layer.color)
+        }
+        for (const region of painted.selected) {
+          if (region.kind === 'place' && !placeFills.has(region.id)) placeFills.set(region.id, layer.color)
+        }
+      }
+      const selected = regionsByIds(layers.flatMap((layer) => layer.regionIds))
+      const frame = view
+        ? viewToTransform(projection, view, WIDTH, HEIGHT)
+        : fitToRegions(projection, selected, WIDTH, HEIGHT, THUMB_INSET)
+      return {
+        frame,
+        kinds: new Map<string, RegionKind>(),
+        fills,
+        places: places.flatMap((place) => {
+          const fill = placeFills.get(place.id)
+          if (!fill) return []
+          return [{ id: place.id, d: place.d, fill }]
+        }),
+      }
+    }
     const { selected, kinds } = paintKinds(regionIds)
     const frame = view
       ? viewToTransform(projection, view, WIDTH, HEIGHT)
       : fitToRegions(projection, selected, WIDTH, HEIGHT, THUMB_INSET)
     const chosen = new Set(selected.flatMap((region) => (region.kind === 'place' ? [region.id] : [])))
-    return { frame, kinds, places: places.filter((place) => chosen.has(place.id)) }
-  }, [regionIds, view])
+    return {
+      frame,
+      kinds,
+      fills: null as Map<string, string> | null,
+      places: places.flatMap((place) => (chosen.has(place.id) ? [{ id: place.id, d: place.d, fill: '' }] : [])),
+    }
+  }, [layers, regionIds, view])
 
   return (
     <svg
       className="range-thumb"
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      preserveAspectRatio="xMidYMid slice"
+      preserveAspectRatio={crop === 'meet' ? 'xMidYMid meet' : 'xMidYMid slice'}
       aria-hidden="true"
     >
       <g transform={`translate(${drawn.frame.x} ${drawn.frame.y}) scale(${drawn.frame.k})`}>
         <path className="sphere" d={sphere} />
         {lands.map((piece) => {
+          const fill = drawn.fills?.get(piece.key)
           const kind = drawn.kinds.get(piece.key)
-          return <path key={piece.key} d={piece.d} className={kind ? `zone zone-${kind}` : 'land'} />
+          return (
+            <path
+              key={piece.key}
+              d={piece.d}
+              className={fill || kind ? `zone${fill ? '' : ` zone-${kind}`}` : 'land'}
+              style={fill ? { fill } : undefined}
+            />
+          )
         })}
         {drawn.places.map((place) => (
-          <path key={place.id} d={place.d} className="place-zone" />
+          <path
+            key={place.id}
+            d={place.d}
+            className="place-zone"
+            style={place.fill ? { fill: place.fill, fillOpacity: 1 } : undefined}
+          />
         ))}
       </g>
     </svg>

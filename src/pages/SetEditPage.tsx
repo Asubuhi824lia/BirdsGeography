@@ -1,0 +1,171 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { loadBirdList } from '../birds/storage'
+import { loadSets, saveSet, speciesColor, speciesCountLabel } from '../birds/sets'
+import type { BirdSummary } from '../birds/types'
+import { BirdNames } from '../components/BirdNames'
+import { BirdPhoto } from '../components/BirdPhoto'
+import { PageFrame } from '../components/PageFrame'
+
+export default function SetEditPage() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const [localId] = useState(() => crypto.randomUUID())
+  const [birds, setBirds] = useState<BirdSummary[]>([])
+  const [theme, setTheme] = useState('')
+  const [birdIds, setBirdIds] = useState<string[]>([])
+  const [ready, setReady] = useState(false)
+  const [missing, setMissing] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    setReady(false)
+    void Promise.all([loadBirdList(), Promise.resolve(loadSets())])
+      .then(([list, sets]) => {
+        if (cancelled) return
+        setBirds(list.cards)
+        if (!id) {
+          setTheme('')
+          setBirdIds([])
+          setMissing(false)
+        } else {
+          const found = sets.find((set) => set.id === id)
+          if (!found) {
+            setMissing(true)
+          } else {
+            setMissing(false)
+            setTheme(found.theme)
+            setBirdIds(found.birdIds.filter((birdId) => list.cards.some((bird) => bird.id === birdId)))
+          }
+        }
+        setReady(true)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('Не удалось открыть подборку.')
+          setReady(true)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [id])
+
+  function toggleBird(birdId: string) {
+    setBirdIds((current) =>
+      current.includes(birdId) ? current.filter((item) => item !== birdId) : [...current, birdId],
+    )
+  }
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault()
+    const themeText = theme.trim()
+    if (!themeText) {
+      setError('Укажите тему подборки.')
+      return
+    }
+    if (birdIds.length === 0) {
+      setError('Выберите хотя бы один вид.')
+      return
+    }
+    setSaving(true)
+    setError('')
+    try {
+      const setId = id ?? localId
+      saveSet({ id: setId, theme: themeText, birdIds })
+      navigate(`/sets/${setId}`)
+    } catch {
+      setError('Не удалось сохранить подборку.')
+      setSaving(false)
+    }
+  }
+
+  const title = id ? 'Изменение подборки' : 'Новая подборка'
+
+  if (missing) {
+    return (
+      <PageFrame title="Подборка">
+        <p className="back-line">
+          <Link className="text-link" to="/">
+            Все подборки
+          </Link>
+        </p>
+        <p className="empty-note">Такой подборки нет.</p>
+      </PageFrame>
+    )
+  }
+
+  return (
+    <PageFrame title={title}>
+      <p className="back-line">
+        <Link className="text-link" to={id ? `/sets/${id}` : '/'}>
+          {id ? 'К подборке' : 'Все подборки'}
+        </Link>
+      </p>
+      <div className="sheet-head">
+        <div>
+          <h1>{title}</h1>
+          <p className="lede">Тема — признак, по которому виды собраны вместе. После сохранения откроется общая карта ареалов.</p>
+        </div>
+      </div>
+      {!ready && !error && <p className="empty-note">Открываю карточки…</p>}
+      {ready && birds.length === 0 && (
+        <p className="empty-note">
+          Сначала добавьте карточки птиц.{' '}
+          <Link className="text-link" to="/birds/new">
+            Новая карточка
+          </Link>
+        </p>
+      )}
+      {ready && birds.length > 0 && (
+        <form id="set-form" className="bird-form" onSubmit={(event) => void onSubmit(event)}>
+          <label className="field">
+            <span>Тема</span>
+            <input
+              value={theme}
+              onChange={(event) => setTheme(event.target.value)}
+              placeholder="Птицы островов"
+              autoFocus={!id}
+            />
+          </label>
+          <div className="block">
+            <h2>Виды</h2>
+            <p className="lede">Отметьте карточки. Порядок выбора задаёт цвета ареалов на карте.</p>
+            <ul className="pick-list">
+              {birds.map((bird) => {
+                const checked = birdIds.includes(bird.id)
+                const color = checked ? speciesColor(birdIds.indexOf(bird.id)) : undefined
+                return (
+                  <li key={bird.id}>
+                    <label className={checked ? 'pick-row is-on' : 'pick-row'}>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleBird(bird.id)}
+                      />
+                      <BirdPhoto blob={bird.images[0]} small />
+                      <span className="species-copy">
+                        <BirdNames bird={bird} mark={color} />
+                      </span>
+                    </label>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+          {error && <p className="field-error">{error}</p>}
+          <div className="form-actions">
+            <button type="submit" className="primary-btn" disabled={saving}>
+              Сохранить
+            </button>
+            <span className="set-card-meta">{speciesCountLabel(birdIds.length)}</span>
+          </div>
+        </form>
+      )}
+      {error && birds.length === 0 && <p className="field-error">{error}</p>}
+    </PageFrame>
+  )
+}

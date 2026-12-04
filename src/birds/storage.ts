@@ -199,6 +199,7 @@ function toSummary(bird: BirdCard): BirdSummary {
     orderRussian: bird.orderRussian,
     alternativeNames: bird.alternativeNames,
     rangeRegionIds: bird.rangeRegionIds,
+    rangeDescription: bird.rangeDescription,
     rangeView: bird.rangeView,
     createdAt: bird.createdAt,
     updatedAt: bird.updatedAt,

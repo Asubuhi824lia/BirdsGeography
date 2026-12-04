@@ -57,6 +57,7 @@ export interface BirdSummary {
   orderRussian: string
   alternativeNames: AlternativeName[]
   rangeRegionIds: string[]
+  rangeDescription: string
   rangeView: RangeView | null
   createdAt: number
   updatedAt: number

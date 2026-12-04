@@ -23,12 +23,29 @@ interface TipLabel {
   id: string
   name: string
   kind: RegionKind
+  color?: string
+}
+
+interface SpeciesMark {
+  id: string
+  name: string
+  color: string
+}
+
+export interface MapSpecies {
+  id: string
+  name: string
+  color: string
+  regions: Region[]
 }
 
 interface Paint {
   kind: RegionKind
   labels: TipLabel[]
+  species?: SpeciesMark[]
 }
+
+const EMPTY_MARKS = new Map<string, SpeciesMark[]>()
 
 interface TipState {
   labels: TipLabel[]
@@ -67,25 +84,34 @@ const LandLayer = memo(function LandLayer({
   lands,
   paint,
   hotKey,
+  activeSpeciesIds,
   onEnter,
   onMove,
   onLeave,
+  onPick,
 }: {
   lands: PreparedLand[]
   paint: Map<string, Paint>
   hotKey: string | null
+  activeSpeciesIds: string[]
   onEnter: (pieceKey: string, countryId: string, event: ReactPointerEvent<SVGPathElement>) => void
   onMove: (pieceKey: string, countryId: string, event: ReactPointerEvent<SVGPathElement>) => void
   onLeave: (countryId: string) => void
+  onPick?: (marks: SpeciesMark[]) => void
 }) {
   return lands.map((piece) => {
     const painted = paint.get(piece.key)
+    const marks = painted?.species
+    const lit = marks?.find((mark) => activeSpeciesIds.includes(mark.id))
+    const quiet = Boolean(marks && activeSpeciesIds.length > 0 && !lit)
+    const tone = lit?.color ?? marks?.[0]?.color
     const hot = Boolean(painted && piece.countryId && hotKey === piece.countryId)
     return (
       <path
         key={piece.key}
         d={piece.d}
-        className={painted ? `zone zone-${painted.kind}${hot ? ' is-hot' : ''}` : 'land'}
+        className={painted ? `zone${marks ? '' : ` zone-${painted.kind}`}${hot ? ' is-hot' : ''}${quiet ? ' is-quiet' : ''}` : 'land'}
+        style={tone ? { fill: tone } : undefined}
         pointerEvents={painted ? 'auto' : 'none'}
         aria-label={painted ? painted.labels.map((label) => label.name).join(', ') : undefined}
         aria-hidden={painted ? undefined : true}
@@ -100,6 +126,7 @@ const LandLayer = memo(function LandLayer({
             : undefined
         }
         onPointerLeave={painted && piece.countryId ? () => onLeave(piece.countryId as string) : undefined}
+        onClick={marks && onPick ? () => onPick(marks) : undefined}
       />
     )
   })
@@ -107,28 +134,43 @@ const LandLayer = memo(function LandLayer({
 
 const PlaceLayer = memo(function PlaceLayer({
   places,
+  marks,
   hotKey,
+  activeSpeciesIds,
   onEnter,
   onMove,
   onLeave,
+  onPick,
 }: {
   places: PreparedPlace[]
+  marks: Map<string, SpeciesMark[]>
   hotKey: string | null
+  activeSpeciesIds: string[]
   onEnter: (placeId: string, name: string, event: ReactPointerEvent<SVGPathElement>) => void
   onMove: (placeId: string, event: ReactPointerEvent<SVGPathElement>) => void
   onLeave: (placeId: string) => void
+  onPick?: (marks: SpeciesMark[]) => void
 }) {
-  return places.map((place) => (
-    <path
-      key={place.id}
-      d={place.d}
-      className={hotKey === place.id ? 'place-zone is-hot' : 'place-zone'}
-      aria-label={place.name}
-      onPointerEnter={(event) => onEnter(place.id, place.name, event)}
-      onPointerMove={(event) => onMove(place.id, event)}
-      onPointerLeave={() => onLeave(place.id)}
-    />
-  ))
+  return places.map((place) => {
+    const painted = marks.get(place.id)
+    const lit = painted?.find((mark) => activeSpeciesIds.includes(mark.id))
+    const quiet = Boolean(painted && activeSpeciesIds.length > 0 && !lit)
+    const tone = lit?.color ?? painted?.[0]?.color
+    const hot = hotKey === place.id
+    return (
+      <path
+        key={place.id}
+        d={place.d}
+        className={`place-zone${hot ? ' is-hot' : ''}${quiet ? ' is-quiet' : ''}`}
+        style={tone ? { fill: tone, fillOpacity: 1 } : undefined}
+        aria-label={painted?.map((mark) => mark.name).join(', ') || place.name}
+        onPointerEnter={(event) => onEnter(place.id, place.name, event)}
+        onPointerMove={(event) => onMove(place.id, event)}
+        onPointerLeave={() => onLeave(place.id)}
+        onClick={painted && onPick ? () => onPick(painted) : undefined}
+      />
+    )
+  })
 })
 
 export function WorldMap({
@@ -137,18 +179,27 @@ export function WorldMap({
   savedView = null,
   onSaveView,
   recallFrame = false,
+  species,
+  activeSpeciesIds = [],
+  onSpeciesPoint,
+  onSpeciesPick,
 }: {
   selected: Region[]
   focusSelection?: boolean
   savedView?: RangeView | null
   onSaveView?: (view: RangeView) => void
   recallFrame?: boolean
+  species?: MapSpecies[]
+  activeSpeciesIds?: string[]
+  onSpeciesPoint?: (ids: string[]) => void
+  onSpeciesPick?: (id: string) => void
 }) {
   const frameRef = useRef<HTMLDivElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
   const hotKeyRef = useRef<string | null>(null)
   const shownPieceRef = useRef<string | null>(null)
   const dragRef = useRef<{ moved: boolean } | null>(null)
+  const skipClick = useRef(false)
   const framedKey = useRef<string | null>(null)
   const noteTransform = useRef<string | null>(null)
   const tipPos = useRef({ x: 0, y: 0 })
@@ -162,13 +213,37 @@ export function WorldMap({
   const [adoptNote, setAdoptNote] = useState('')
 
   const paint = useMemo(() => {
+    const next = new Map<string, Paint>()
+    if (species) {
+      for (const piece of landPieces) {
+        if (!piece.countryId) continue
+        const marks: SpeciesMark[] = []
+        for (const item of species) {
+          let hit = false
+          for (const region of item.regions) {
+            if (region.kind === 'place') continue
+            if (!region.countryIds.includes(piece.countryId)) continue
+            if (region.kind === 'continent' && !inContinent(region.id, piece.lon, piece.lat)) continue
+            hit = true
+            break
+          }
+          if (!hit || marks.some((mark) => mark.id === item.id)) continue
+          marks.push({ id: item.id, name: item.name, color: item.color })
+        }
+        if (marks.length === 0) continue
+        const labels = marks.map((mark) => ({ id: mark.id, name: mark.name, kind: 'country' as const, color: mark.color }))
+        labels.sort((a, b) => a.name.localeCompare(b.name, 'ru'))
+        next.set(piece.key, { kind: 'country', species: marks, labels })
+      }
+      return next
+    }
+
     const countries = selected.filter(
       (region): region is PoliticalRegion => region.kind === 'country',
     )
     const continents = selected.filter(
       (region): region is PoliticalRegion => region.kind === 'continent',
     )
-    const next = new Map<string, Paint>()
 
     for (const piece of landPieces) {
       if (!piece.countryId) continue
@@ -192,7 +267,22 @@ export function WorldMap({
     }
 
     return next
-  }, [selected])
+  }, [selected, species])
+
+  const placeMarks = useMemo(() => {
+    if (!species) return EMPTY_MARKS
+    const next = new Map<string, SpeciesMark[]>()
+    for (const item of species) {
+      for (const region of item.regions) {
+        if (region.kind !== 'place') continue
+        const marks = next.get(region.id) ?? []
+        if (marks.some((mark) => mark.id === item.id)) continue
+        marks.push({ id: item.id, name: item.name, color: item.color })
+        next.set(region.id, marks)
+      }
+    }
+    return next
+  }, [species])
 
   const prepared = useMemo(() => {
     if (size.width < 2 || size.height < 2) return null
@@ -257,7 +347,8 @@ export function WorldMap({
     shownPieceRef.current = null
     setHotKey(null)
     setTip(null)
-  }, [])
+    onSpeciesPoint?.([])
+  }, [onSpeciesPoint])
 
   const localPoint = useCallback((event: ReactPointerEvent<SVGPathElement>) => {
     const frame = frameRef.current
@@ -283,11 +374,12 @@ export function WorldMap({
         hotKeyRef.current = countryId
         setHotKey(countryId)
         setTip({ labels: painted.labels, hint })
+        if (painted.species) onSpeciesPoint?.(painted.species.map((mark) => mark.id))
       } else {
         placeTip(point.x, point.y)
       }
     },
-    [localPoint, paint, placeTip],
+    [localPoint, onSpeciesPoint, paint, placeTip],
   )
 
   const showPlace = useCallback(
@@ -295,11 +387,18 @@ export function WorldMap({
       if (dragRef.current?.moved) return
       const point = localPoint(event)
       tipPos.current = point
+      const painted = placeMarks.get(placeId)
       hotKeyRef.current = placeId
       setHotKey(placeId)
-      setTip({ labels: [{ id: placeId, name, kind: 'place' }] })
+      setTip({
+        labels: painted?.length
+          ? painted.map((mark) => ({ id: mark.id, name: mark.name, kind: 'place', color: mark.color }))
+          : [{ id: placeId, name, kind: 'place' }],
+        hint: painted?.length ? name : undefined,
+      })
+      if (painted?.length) onSpeciesPoint?.(painted.map((mark) => mark.id))
     },
-    [localPoint],
+    [localPoint, onSpeciesPoint, placeMarks],
   )
 
   const movePlace = useCallback(
@@ -395,6 +494,7 @@ export function WorldMap({
       setTransform({ k: start.k, x: start.ox + dx, y: start.oy + dy })
     }
     const up = () => {
+      skipClick.current = start.moved
       dragRef.current = null
       setDragging(false)
       window.removeEventListener('pointermove', move)
@@ -458,6 +558,12 @@ export function WorldMap({
 
   const frameTarget = recallFrame ? framedTransform() : null
 
+  function pickMarks(marks: SpeciesMark[]) {
+    if (skipClick.current || !onSpeciesPick || marks.length === 0) return
+    const chosen = marks.find((mark) => activeSpeciesIds.includes(mark.id)) ?? marks[0]
+    if (chosen) onSpeciesPick(chosen.id)
+  }
+
   function zoomBy(factor: number) {
     const frame = frameRef.current
     if (!frame) return
@@ -491,16 +597,21 @@ export function WorldMap({
               lands={prepared.lands}
               paint={paint}
               hotKey={hotKey}
+              activeSpeciesIds={activeSpeciesIds}
               onEnter={showCountry}
               onMove={showCountry}
               onLeave={hideCountry}
+              onPick={species ? pickMarks : undefined}
             />
             <PlaceLayer
               places={activePlaces}
+              marks={placeMarks}
               hotKey={hotKey}
+              activeSpeciesIds={activeSpeciesIds}
               onEnter={showPlace}
               onMove={movePlace}
               onLeave={hidePlace}
+              onPick={species ? pickMarks : undefined}
             />
           </g>
         </svg>
@@ -508,26 +619,31 @@ export function WorldMap({
       <div ref={tipRef} className={tip ? 'tip is-on' : 'tip'} role="tooltip">
         {tip?.labels.map((label) => (
           <div className="tip-line" key={label.id}>
-            <i className={`swatch swatch-${label.kind}`} />
+            <i
+              className={label.color ? 'swatch' : `swatch swatch-${label.kind}`}
+              style={label.color ? { background: label.color } : undefined}
+            />
             <span>{label.name}</span>
           </div>
         ))}
         {tip?.hint && <div className="tip-hint">{tip.hint}</div>}
       </div>
-      <ul className="legend">
-        <li>
-          <i className="swatch swatch-continent" />
-          Континенты
-        </li>
-        <li>
-          <i className="swatch swatch-country" />
-          Страны
-        </li>
-        <li>
-          <i className="swatch swatch-place" />
-          Места
-        </li>
-      </ul>
+      {!species && (
+        <ul className="legend">
+          <li>
+            <i className="swatch swatch-continent" />
+            Континенты
+          </li>
+          <li>
+            <i className="swatch swatch-country" />
+            Страны
+          </li>
+          <li>
+            <i className="swatch swatch-place" />
+            Места
+          </li>
+        </ul>
+      )}
       <div className="map-controls">
         <MapButton label="Приблизить" onClick={() => zoomBy(1.4)} disabled={transform.k >= MAX_K - 0.01}>
           +
