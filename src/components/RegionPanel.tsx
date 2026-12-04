@@ -1,0 +1,202 @@
+import { useMemo, useState } from 'react'
+import { SECTION_TITLE } from '../kinds'
+import type { PlaceRegion, PoliticalRegion, Region, RegionKind } from '../kinds'
+
+interface RegionPanelProps {
+  continents: PoliticalRegion[]
+  countries: PoliticalRegion[]
+  places: PlaceRegion[]
+  selectedIds: string[]
+  onToggle: (id: string) => void
+  onClear: () => void
+}
+
+function normalize(value: string) {
+  return value.trim().toLocaleLowerCase('ru').replaceAll('ё', 'е')
+}
+
+function byName(a: { name: string }, b: { name: string }) {
+  return a.name.localeCompare(b.name, 'ru')
+}
+
+export function RegionPanel({
+  continents,
+  countries,
+  places,
+  selectedIds,
+  onToggle,
+  onClear,
+}: RegionPanelProps) {
+  const [query, setQuery] = useState('')
+  const [collapsed, setCollapsed] = useState<Record<RegionKind, boolean>>({
+    continent: false,
+    country: false,
+    place: false,
+  })
+
+  const byId = useMemo(() => {
+    const map = new Map<string, Region>()
+    for (const region of [...continents, ...countries, ...places]) map.set(region.id, region)
+    return map
+  }, [continents, countries, places])
+
+  const selected = useMemo(() => new Set(selectedIds), [selectedIds])
+  const tags = selectedIds.flatMap((id) => {
+    const region = byId.get(id)
+    return region ? [region] : []
+  })
+
+  const needle = normalize(query)
+  const sections: Array<{
+    kind: RegionKind
+    items: Region[]
+    note?: string
+  }> = [
+    { kind: 'continent', items: continents },
+    {
+      kind: 'place',
+      items: [...places].sort(byName),
+      note: 'Контуры мест схематичные — это узнаваемые пределы, не государственные границы.',
+    },
+    { kind: 'country', items: countries },
+  ]
+
+  const groups = sections.map((section) => ({
+    ...section,
+    visible: needle ? section.items.filter((item) => normalize(item.name).includes(needle)) : section.items,
+  }))
+  const visibleCount = groups.reduce((sum, group) => sum + group.visible.length, 0)
+
+  return (
+    <aside className="panel">
+      <header className="panel-head">
+        <p className="eyebrow">Атлас</p>
+        <h1>География мира</h1>
+        <p className="lede">
+          Отметьте регионы в списке — они закрасятся на карте. Тип виден по цвету заливки.
+        </p>
+      </header>
+
+      <div className="tag-cloud">
+        <div className="tag-cloud-head">
+          <span>Выбранные регионы</span>
+          {tags.length > 0 && (
+            <button type="button" className="text-btn" onClick={onClear}>
+              Очистить
+            </button>
+          )}
+        </div>
+        {tags.length === 0 ? (
+          <p className="tag-empty">Здесь соберётся общее облако выбранных зон.</p>
+        ) : (
+          <div className="tags">
+            {tags.map((tag) => (
+              <span key={tag.id} className={`tag tag-${tag.kind}`}>
+                {tag.name}
+                <button
+                  type="button"
+                  aria-label={`Исключить ${tag.name}`}
+                  title="Убрать"
+                  onClick={() => onToggle(tag.id)}
+                >
+                  <CrossIcon />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="search">
+        <SearchIcon />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Поиск по названию"
+          aria-label="Поиск по названию"
+          autoComplete="off"
+        />
+        {query && (
+          <button type="button" className="search-clear" aria-label="Сбросить поиск" onClick={() => setQuery('')}>
+            <CrossIcon />
+          </button>
+        )}
+      </div>
+
+      <div className="panel-scroll">
+        {needle && visibleCount === 0 && <p className="search-empty">Ничего не найдено</p>}
+        {groups.map((group) => {
+          if (needle && group.visible.length === 0) return null
+          const expanded = needle ? true : !collapsed[group.kind]
+          const selectedCount = group.items.filter((item) => selected.has(item.id)).length
+          return (
+            <section key={group.kind} className="section" data-kind={group.kind}>
+              <button
+                type="button"
+                className="section-head"
+                aria-expanded={expanded}
+                aria-controls={`section-${group.kind}`}
+                onClick={() =>
+                  setCollapsed((current) => ({ ...current, [group.kind]: !current[group.kind] }))
+                }
+              >
+                <Chevron open={expanded} />
+                <i className={`swatch swatch-${group.kind}`} />
+                <span>{SECTION_TITLE[group.kind]}</span>
+                {selectedCount > 0 && <span className="badge">{selectedCount}</span>}
+              </button>
+              {expanded && (
+                <>
+                  <ul className="rows" id={`section-${group.kind}`}>
+                    {group.visible.map((region) => {
+                      const checked = selected.has(region.id)
+                      return (
+                        <li key={region.id}>
+                          <label className="row">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => onToggle(region.id)}
+                            />
+                            <span>{region.name}</span>
+                          </label>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  {group.note && <p className="section-note">{group.note}</p>}
+                </>
+              )}
+            </section>
+          )
+        })}
+      </div>
+    </aside>
+  )
+}
+
+function Chevron({ open }: { open: boolean }) {
+  return (
+    <svg className={open ? 'chev is-open' : 'chev'} viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4.5 6.2 8 9.8 11.5 6.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+function SearchIcon() {
+  return (
+    <svg className="search-icon" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="7" cy="7" r="4.2" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M10.2 10.2 13.2 13.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+function CrossIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
