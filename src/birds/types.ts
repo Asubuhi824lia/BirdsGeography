@@ -22,6 +22,8 @@ export interface BirdCard {
   russianEtymology: string
   orderLatin: string
   orderRussian: string
+  familyLatin: string
+  familyRussian: string
   alternativeNames: AlternativeName[]
   images: BirdImage[]
   rangeRegionIds: string[]
@@ -39,6 +41,8 @@ export interface BirdDraft {
   russianEtymology: string
   orderLatin: string
   orderRussian: string
+  familyLatin: string
+  familyRussian: string
   alternativeNames: AlternativeName[]
   images: BirdImage[]
   rangeRegionIds: string[]
@@ -55,6 +59,8 @@ export interface BirdSummary {
   russianEtymology: string
   orderLatin: string
   orderRussian: string
+  familyLatin: string
+  familyRussian: string
   alternativeNames: AlternativeName[]
   rangeRegionIds: string[]
   rangeDescription: string

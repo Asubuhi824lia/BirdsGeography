@@ -11,6 +11,7 @@ export function RangeEditor({
   onClear,
   onSaveView,
   recallFrame = false,
+  invalid = false,
 }: {
   selectedIds: string[]
   savedView?: RangeView | null
@@ -18,11 +19,13 @@ export function RangeEditor({
   onClear: () => void
   onSaveView: (view: RangeView) => void
   recallFrame?: boolean
+  invalid?: boolean
 }) {
   const selected = useMemo(() => regionsByIds(selectedIds), [selectedIds])
+  const tone = selectedIds.length > 0 ? 'is-valid' : invalid ? 'is-invalid' : ''
 
   return (
-    <div className={selectedIds.length > 0 ? 'range-editor is-valid' : 'range-editor'}>
+    <div className={tone ? `range-editor ${tone}` : 'range-editor'}>
       <RegionPanel
         variant="embedded"
         continents={CONTINENTS}

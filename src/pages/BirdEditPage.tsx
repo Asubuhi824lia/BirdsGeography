@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router'
 import { isCyrillicText, isLatinText, scriptState } from '../birds/script'
 import { deleteBird, getBird, saveBird } from '../birds/storage'
@@ -23,6 +24,8 @@ export default function BirdEditPage() {
   const [russianEtymology, setRussianEtymology] = useState('')
   const [orderLatin, setOrderLatin] = useState('')
   const [orderRussian, setOrderRussian] = useState('')
+  const [familyLatin, setFamilyLatin] = useState('')
+  const [familyRussian, setFamilyRussian] = useState('')
   const [alternatives, setAlternatives] = useState<AlternativeName[]>([])
   const [images, setImages] = useState<GalleryItem[]>([])
   const [rangeRegionIds, setRangeRegionIds] = useState<string[]>([])
@@ -31,6 +34,10 @@ export default function BirdEditPage() {
   const [createdAt, setCreatedAt] = useState<number | undefined>(undefined)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const [attempted, setAttempted] = useState(false)
+  const latinRef = useRef<HTMLInputElement>(null)
+  const rangeRef = useRef<HTMLElement>(null)
+  const latinTone = scriptState(latinName, 'latin') || (attempted && !latinName.trim() ? 'is-invalid' : '')
 
   useEffect(() => {
     if (!id) return
@@ -49,6 +56,8 @@ export default function BirdEditPage() {
         setRussianEtymology(bird.russianEtymology)
         setOrderLatin(bird.orderLatin)
         setOrderRussian(bird.orderRussian)
+        setFamilyLatin(bird.familyLatin)
+        setFamilyRussian(bird.familyRussian)
         setAlternatives(bird.alternativeNames)
         setImages(bird.images.map((image) => ({ id: image.id, blob: image.blob })))
         setRangeRegionIds(bird.rangeRegionIds)
@@ -75,35 +84,58 @@ export default function BirdEditPage() {
     setRangeView(null)
   }
 
+  function reveal(node: HTMLElement | null) {
+    node?.scrollIntoView({ block: 'center' })
+    if (node instanceof HTMLInputElement) node.focus()
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    flushSync(() => setAttempted(true))
     const latin = latinName.trim()
     if (!latin) {
       setError('Укажите латинское название.')
+      reveal(latinRef.current)
       return
     }
     if (!isLatinText(latinName)) {
       setError('Латинское название можно записать только латиницей.')
+      reveal(latinRef.current)
       return
     }
     if (russianName.trim() && !isCyrillicText(russianName)) {
       setError('Русское название можно записать только кириллицей.')
+      reveal(event.currentTarget.querySelector<HTMLInputElement>('input.is-invalid'))
       return
     }
     if (orderLatin.trim() && !isLatinText(orderLatin)) {
       setError('Латинское название отряда можно записать только латиницей.')
+      reveal(event.currentTarget.querySelector<HTMLInputElement>('input.is-invalid'))
       return
     }
     if (orderRussian.trim() && !isCyrillicText(orderRussian)) {
       setError('Русское название отряда можно записать только кириллицей.')
+      reveal(event.currentTarget.querySelector<HTMLInputElement>('input.is-invalid'))
+      return
+    }
+    if (familyLatin.trim() && !isLatinText(familyLatin)) {
+      setError('Латинское название семейства можно записать только латиницей.')
+      reveal(event.currentTarget.querySelector<HTMLInputElement>('input.is-invalid'))
+      return
+    }
+    if (familyRussian.trim() && !isCyrillicText(familyRussian)) {
+      setError('Русское название семейства можно записать только кириллицей.')
+      reveal(event.currentTarget.querySelector<HTMLInputElement>('input.is-invalid'))
       return
     }
     if (alternatives.some((item) => item.name.trim() && !isCyrillicText(item.name))) {
       setError('Альтернативное название можно записать только кириллицей.')
+      reveal(event.currentTarget.querySelector<HTMLInputElement>('input.is-invalid'))
       return
     }
     if (rangeRegionIds.length === 0) {
       setError('Укажите ареал на карте.')
+      reveal(rangeRef.current)
       return
     }
     setSaving(true)
@@ -118,6 +150,8 @@ export default function BirdEditPage() {
         russianEtymology: russianEtymology.trim(),
         orderLatin: orderLatin.trim(),
         orderRussian: orderRussian.trim(),
+        familyLatin: familyLatin.trim(),
+        familyRussian: familyRussian.trim(),
         alternativeNames: alternatives
           .map((item) => ({ name: item.name.trim(), etymology: item.etymology.trim() }))
           .filter((item) => item.name),
@@ -168,14 +202,14 @@ export default function BirdEditPage() {
               <label className="name-field">
                 <span className="is-required">Латинское название</span>
                 <input
+                  ref={latinRef}
                   value={latinName}
                   onChange={(event) => setLatinName(event.target.value)}
-                  required
                   aria-required="true"
                   autoComplete="off"
-                  className={`latin ${scriptState(latinName, 'latin')}`.trim()}
+                  className={`latin ${latinTone}`.trim()}
                   placeholder="Turdus merula"
-                  aria-invalid={scriptState(latinName, 'latin') === 'is-invalid' || undefined}
+                  aria-invalid={latinTone === 'is-invalid' || undefined}
                 />
               </label>
               <label className="etymology-field is-secondary">
@@ -213,33 +247,8 @@ export default function BirdEditPage() {
                 />
               </label>
             </div>
-            <div className="field name-pair order-pair">
-              <span className="order-caption">Отряд</span>
-              <label className="name-field">
-                <span>Название на латыни</span>
-                <input
-                  value={orderLatin}
-                  onChange={(event) => setOrderLatin(event.target.value)}
-                  autoComplete="off"
-                  className={`latin ${scriptState(orderLatin, 'latin')}`.trim()}
-                  placeholder="Passeriformes"
-                  aria-invalid={scriptState(orderLatin, 'latin') === 'is-invalid' || undefined}
-                />
-              </label>
-              <label className="etymology-field">
-                <span>Название на русском</span>
-                <input
-                  className={scriptState(orderRussian, 'cyrillic')}
-                  value={orderRussian}
-                  onChange={(event) => setOrderRussian(event.target.value)}
-                  autoComplete="off"
-                  placeholder="Воробьинообразные"
-                  aria-invalid={scriptState(orderRussian, 'cyrillic') === 'is-invalid' || undefined}
-                />
-              </label>
-            </div>
-            <fieldset className="field">
-              <legend>Другие русские названия</legend>
+            <div className="field name-pair alt-names-field">
+              <span className="order-caption">Другие русские названия</span>
               {alternatives.map((item, index) => (
                 <div className="alt-row" key={index}>
                   <input
@@ -289,12 +298,65 @@ export default function BirdEditPage() {
               ))}
               <button
                 type="button"
-                className="ghost-btn"
+                className="ghost-btn alt-add"
                 onClick={() => setAlternatives((current) => [...current, { name: '', etymology: '' }])}
               >
                 Добавить название
               </button>
-            </fieldset>
+            </div>
+            <section className="block">
+              <h2>Классификация</h2>
+            <div className="field name-pair order-pair">
+              <span className="order-caption">Отряд</span>
+              <label className="name-field">
+                <span>Название на латыни</span>
+                <input
+                  value={orderLatin}
+                  onChange={(event) => setOrderLatin(event.target.value)}
+                  autoComplete="off"
+                  className={`latin ${scriptState(orderLatin, 'latin')}`.trim()}
+                  placeholder="Passeriformes"
+                  aria-invalid={scriptState(orderLatin, 'latin') === 'is-invalid' || undefined}
+                />
+              </label>
+              <label className="etymology-field">
+                <span>Название на русском</span>
+                <input
+                  className={scriptState(orderRussian, 'cyrillic')}
+                  value={orderRussian}
+                  onChange={(event) => setOrderRussian(event.target.value)}
+                  autoComplete="off"
+                  placeholder="Воробьинообразные"
+                  aria-invalid={scriptState(orderRussian, 'cyrillic') === 'is-invalid' || undefined}
+                />
+              </label>
+            </div>
+            <div className="field name-pair order-pair">
+              <span className="order-caption">Семейство</span>
+              <label className="name-field">
+                <span>Название на латыни</span>
+                <input
+                  value={familyLatin}
+                  onChange={(event) => setFamilyLatin(event.target.value)}
+                  autoComplete="off"
+                  className={`latin ${scriptState(familyLatin, 'latin')}`.trim()}
+                  placeholder="Turdidae"
+                  aria-invalid={scriptState(familyLatin, 'latin') === 'is-invalid' || undefined}
+                />
+              </label>
+              <label className="etymology-field">
+                <span>Название на русском</span>
+                <input
+                  className={scriptState(familyRussian, 'cyrillic')}
+                  value={familyRussian}
+                  onChange={(event) => setFamilyRussian(event.target.value)}
+                  autoComplete="off"
+                  placeholder="Дроздовые"
+                  aria-invalid={scriptState(familyRussian, 'cyrillic') === 'is-invalid' || undefined}
+                />
+              </label>
+            </div>
+            </section>
             <div className="field">
               <span>Галерея</span>
               <GalleryField items={images} onChange={setImages} />
@@ -307,10 +369,11 @@ export default function BirdEditPage() {
             />
           </form>
 
-          <section className="block">
+          <section className="block" ref={rangeRef}>
             <h2 className="is-required">Ареал на карте</h2>
             <p className="lede">Нужен хотя бы один регион. Отметки относятся только к этой карточке и не меняют карту атласа.</p>
             <RangeEditor
+              invalid={attempted && rangeRegionIds.length === 0}
               selectedIds={rangeRegionIds}
               savedView={rangeView}
               onToggle={toggleRegion}

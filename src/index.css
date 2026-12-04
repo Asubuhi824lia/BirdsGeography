@@ -911,8 +911,14 @@ h1 {
   border-color: var(--land);
 }
 
-.field input.is-invalid {
+.field input.is-invalid,
+.range-editor.is-invalid {
   border-color: var(--country);
+}
+
+.field input.is-invalid:focus {
+  outline: 2px solid var(--country);
+  outline-offset: 2px;
 }
 
 .field > label.is-secondary > span {
@@ -985,6 +991,28 @@ h1 {
   grid-column: 2;
   grid-row: 2;
 }
+
+.alt-names-field { row-gap: 10px; }
+
+.alt-names-field > .order-caption,
+.alt-names-field > .alt-row,
+.alt-names-field > .alt-add {
+  grid-column: 1 / -1;
+}
+
+.alt-names-field > .alt-row {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.alt-names-field > .alt-row + .alt-row {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.alt-names-field > .alt-add { justify-self: start; }
 
 .field input,
 .field textarea,
@@ -1120,9 +1148,81 @@ h1 {
 
 .card-order .latin { font-size: 15px; }
 
+.card-family {
+  margin-top: 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
 .order-list { display: flex; flex-direction: column; gap: 8px; }
 
+.sort-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--sunken);
+}
+
+.sort-caption {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--continent);
+}
+
+.sort-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: end;
+}
+
+.section-sort { margin: 0 0 12px; }
+
+.sort-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: min(100%, 220px);
+}
+
+.sort-field span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.sort-field select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #fff;
+  font: inherit;
+}
+
 .order-section { margin: 0; }
+
+.family-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 16px 4px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+
+.family-section .order-title { font-size: 1.15rem; }
+
+.family-section .order-latin { font-size: 0.95rem; }
+
+.family-section .order-toggle { margin-bottom: 10px; }
 
 .order-toggle {
   display: flex;

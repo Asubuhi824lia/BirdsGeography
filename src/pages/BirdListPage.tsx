@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { clearLocalCards, loadBirdList, localCardsJson } from '../birds/storage'
+import {
+  defaultSpeciesSort,
+  hasRussianName,
+  sortBirds,
+  sortOrders,
+} from '../birds/listSort'
+import type { LatinPlace, OrderMode, SortDirection, SpeciesMode, SpeciesScope, SpeciesSort } from '../birds/listSort'
 import { birdTitle } from '../birds/types'
 import type { BirdSummary } from '../birds/types'
 import { CardPreview } from '../components/CardPreview'
@@ -11,47 +19,78 @@ function addedOn(timestamp: number) {
   return new Date(timestamp).toLocaleDateString('ru', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-function foldOrder(value: string) {
+function foldRank(value: string) {
   return value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ru')
+}
+
+interface FamilySection {
+  key: string
+  russian: string
+  latin: string
+  count: number
+  cards: BirdSummary[]
 }
 
 interface OrderSection {
   key: string
   russian: string
   latin: string
-  cards: BirdSummary[]
+  count: number
+  pending: BirdSummary[]
+  families: FamilySection[]
 }
 
 function groupByOrder(cards: BirdSummary[]) {
   const unsorted: BirdSummary[] = []
-  const orders = new Map<string, OrderSection>()
+  const orders = new Map<string, OrderSection & { familyMap: Map<string, FamilySection> }>()
   for (const bird of cards) {
-    const latin = foldOrder(bird.orderLatin)
-    const russian = foldOrder(bird.orderRussian)
-    const key = latin || russian
+    const key = foldRank(bird.orderLatin) || foldRank(bird.orderRussian)
     if (!key) {
       unsorted.push(bird)
       continue
     }
-    const section = orders.get(key)
-    if (section) {
-      section.cards.push(bird)
+    let section = orders.get(key)
+    if (!section) {
+      section = {
+        key,
+        russian: bird.orderRussian.trim(),
+        latin: bird.orderLatin.trim(),
+        count: 0,
+        pending: [],
+        families: [],
+        familyMap: new Map(),
+      }
+      orders.set(key, section)
+    } else {
       if (!section.russian && bird.orderRussian.trim()) section.russian = bird.orderRussian.trim()
       if (!section.latin && bird.orderLatin.trim()) section.latin = bird.orderLatin.trim()
+    }
+    section.count += 1
+    const familyKey = foldRank(bird.familyLatin) || foldRank(bird.familyRussian)
+    if (!familyKey) {
+      section.pending.push(bird)
       continue
     }
-    orders.set(key, {
-      key,
-      russian: bird.orderRussian.trim(),
-      latin: bird.orderLatin.trim(),
+    const family = section.familyMap.get(familyKey)
+    if (family) {
+      family.cards.push(bird)
+      family.count += 1
+      if (!family.russian && bird.familyRussian.trim()) family.russian = bird.familyRussian.trim()
+      if (!family.latin && bird.familyLatin.trim()) family.latin = bird.familyLatin.trim()
+      continue
+    }
+    section.familyMap.set(familyKey, {
+      key: familyKey,
+      russian: bird.familyRussian.trim(),
+      latin: bird.familyLatin.trim(),
+      count: 1,
       cards: [bird],
     })
   }
-  const sections = [...orders.values()].sort((a, b) => {
-    const left = a.russian || a.latin
-    const right = b.russian || b.latin
-    return left.localeCompare(right, 'ru')
-  })
+  const sections = [...orders.values()].map(({ familyMap, ...section }) => ({
+    ...section,
+    families: sortOrders([...familyMap.values()], 'name', 'asc'),
+  }))
   return { unsorted, sections }
 }
 
@@ -111,6 +150,11 @@ export default function BirdListPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [closed, setClosed] = useState<Record<string, boolean>>({})
+  const [scope, setScope] = useState<SpeciesScope>('shared')
+  const [sharedSort, setSharedSort] = useState<SpeciesSort>(defaultSpeciesSort)
+  const [sectionSorts, setSectionSorts] = useState<Record<string, SpeciesSort>>({})
+  const [orderMode, setOrderMode] = useState<OrderMode>('name')
+  const [orderDirection, setOrderDirection] = useState<SortDirection>('asc')
 
   useEffect(() => {
     let cancelled = false
@@ -133,6 +177,25 @@ export default function BirdListPage() {
   }, [])
 
   const grouped = useMemo(() => groupByOrder(cards), [cards])
+  const sections = useMemo(
+    () => sortOrders(grouped.sections, orderMode, orderDirection),
+    [grouped.sections, orderDirection, orderMode],
+  )
+  const speciesSortable =
+    grouped.unsorted.length > 1 || grouped.sections.some((section) => section.count > 1)
+  const anyLatinOnly = cards.some((bird) => !hasRussianName(bird))
+
+  function speciesSortFor(key: string) {
+    if (scope === 'shared') return sharedSort
+    return sectionSorts[key] ?? defaultSpeciesSort
+  }
+
+  function patchSectionSort(key: string, patch: Partial<SpeciesSort>) {
+    setSectionSorts((current) => ({
+      ...current,
+      [key]: { ...(current[key] ?? defaultSpeciesSort), ...patch },
+    }))
+  }
 
   function toggleSection(key: string) {
     setClosed((current) => ({ ...current, [key]: !current[key] }))
@@ -169,7 +232,7 @@ export default function BirdListPage() {
           <p className="eyebrow">Птицы</p>
           <h1>Карточки</h1>
           <p className="lede">
-            Новые и изменённые карточки хранятся в браузере. Список собирает их по отрядам, а внутри отряда оставляет порядок по дате добавления.
+            Новые и изменённые карточки хранятся в браузере. Порядок видов меняется внутри семейства, семейства остаются в своём отряде, а отряды выстраиваются отдельно.
           </p>
         </div>
         <div className="sheet-actions">
@@ -189,32 +252,132 @@ export default function BirdListPage() {
       {ready && !error && cards.length === 0 && (
         <p className="empty-note">Пока нет ни одной карточки. Для новой нужны латинское название и ареал на карте.</p>
       )}
+      {cards.length > 0 && (speciesSortable || sections.length > 1) && (
+        <div className="sort-panel">
+          {speciesSortable && (
+            <div className="sort-group">
+              <p className="sort-caption">Внутри семейства</p>
+              <div className="sort-row">
+                <SortChoice
+                  label="Область"
+                  value={scope}
+                  onChange={(value) => setScope(value as SpeciesScope)}
+                  options={[
+                    ['shared', 'Для всех отрядов'],
+                    ['separate', 'В каждом отряде'],
+                  ]}
+                />
+                {scope === 'shared' && (
+                  <SpeciesSortFields
+                    sort={sharedSort}
+                    latinOnly={anyLatinOnly}
+                    onChange={(patch) => setSharedSort((current) => ({ ...current, ...patch }))}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+          {sections.length > 1 && (
+            <div className="sort-group">
+              <p className="sort-caption">Порядок отрядов</p>
+              <div className="sort-row">
+                <SortChoice
+                  label="Признак"
+                  value={orderMode}
+                  onChange={(value) => setOrderMode(value as OrderMode)}
+                  options={[
+                    ['name', 'По алфавиту'],
+                    ['count', 'По числу видов'],
+                  ]}
+                />
+                <DirectionChoice value={orderDirection} onChange={setOrderDirection} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
       {cards.length > 0 && (
         <div className="order-list">
           {grouped.unsorted.length > 0 && (
             <OrderBlock
               title="Без отряда"
-              note="Для разбора"
+              note="Указать отряд"
               count={grouped.unsorted.length}
               open={!closed.unsorted}
               onToggle={() => toggleSection('unsorted')}
-              cards={grouped.unsorted}
-            />
+            >
+              {scope === 'separate' && grouped.unsorted.length > 1 && (
+                <SectionSort
+                  sort={speciesSortFor('unsorted')}
+                  latinOnly={grouped.unsorted.some((bird) => !hasRussianName(bird))}
+                  onChange={(patch) => patchSectionSort('unsorted', patch)}
+                />
+              )}
+              <CardGrid cards={sortBirds(grouped.unsorted, speciesSortFor('unsorted'))} />
+            </OrderBlock>
           )}
-          {grouped.sections.map((section) => (
-            <OrderBlock
-              key={section.key}
-              title={section.russian || section.latin}
-              latin={section.russian ? section.latin : ''}
-              count={section.cards.length}
-              open={!closed[section.key]}
-              onToggle={() => toggleSection(section.key)}
-              cards={section.cards}
-            />
-          ))}
+          {sections.map((section) => {
+            const sort = speciesSortFor(section.key)
+            const birds = [...section.pending, ...section.families.flatMap((family) => family.cards)]
+            return (
+              <OrderBlock
+                key={section.key}
+                title={section.russian || section.latin}
+                latin={section.russian ? section.latin : ''}
+                count={section.count}
+                open={!closed[section.key]}
+                onToggle={() => toggleSection(section.key)}
+              >
+                {scope === 'separate' && section.count > 1 && (
+                  <SectionSort
+                    sort={sort}
+                    latinOnly={birds.some((bird) => !hasRussianName(bird))}
+                    onChange={(patch) => patchSectionSort(section.key, patch)}
+                  />
+                )}
+                <div className="family-list">
+                  {section.pending.length > 0 && (
+                    <OrderBlock
+                      nested
+                      title="Без семейства"
+                      note="Указать семейство"
+                      count={section.pending.length}
+                      open={!closed[`${section.key}/pending`]}
+                      onToggle={() => toggleSection(`${section.key}/pending`)}
+                    >
+                      <CardGrid cards={sortBirds(section.pending, sort)} />
+                    </OrderBlock>
+                  )}
+                  {section.families.map((family) => (
+                    <OrderBlock
+                      key={family.key}
+                      nested
+                      title={family.russian || family.latin}
+                      latin={family.russian ? family.latin : ''}
+                      count={family.count}
+                      open={!closed[`${section.key}/${family.key}`]}
+                      onToggle={() => toggleSection(`${section.key}/${family.key}`)}
+                    >
+                      <CardGrid cards={sortBirds(family.cards, sort)} />
+                    </OrderBlock>
+                  ))}
+                </div>
+              </OrderBlock>
+            )
+          })}
         </div>
       )}
     </PageFrame>
+  )
+}
+
+function CardGrid({ cards }: { cards: BirdSummary[] }) {
+  return (
+    <ul className="card-grid">
+      {cards.map((bird) => (
+        <CardTile key={bird.id} bird={bird} />
+      ))}
+    </ul>
   )
 }
 
@@ -225,7 +388,8 @@ function OrderBlock({
   count,
   open,
   onToggle,
-  cards,
+  nested = false,
+  children,
 }: {
   title: string
   latin?: string
@@ -233,10 +397,11 @@ function OrderBlock({
   count: number
   open: boolean
   onToggle: () => void
-  cards: BirdSummary[]
+  nested?: boolean
+  children: ReactNode
 }) {
   return (
-    <section className="order-section">
+    <section className={nested ? 'order-section family-section' : 'order-section'}>
       <button type="button" className="order-toggle" aria-expanded={open} onClick={onToggle}>
         <span className="order-toggle-name">
           {note && <span className="order-note">{note}</span>}
@@ -246,13 +411,107 @@ function OrderBlock({
         </span>
         <i className="order-chevron" aria-hidden="true" />
       </button>
-      {open && (
-        <ul className="card-grid">
-          {cards.map((bird) => (
-            <CardTile key={bird.id} bird={bird} />
-          ))}
-        </ul>
-      )}
+      {open && children}
     </section>
+  )
+}
+
+function SectionSort({
+  sort,
+  latinOnly,
+  onChange,
+}: {
+  sort: SpeciesSort
+  latinOnly: boolean
+  onChange: (patch: Partial<SpeciesSort>) => void
+}) {
+  return (
+    <div className="sort-row section-sort">
+      <SpeciesSortFields sort={sort} latinOnly={latinOnly} onChange={onChange} />
+    </div>
+  )
+}
+
+function SpeciesSortFields({
+  sort,
+  latinOnly,
+  onChange,
+}: {
+  sort: SpeciesSort
+  latinOnly: boolean
+  onChange: (patch: Partial<SpeciesSort>) => void
+}) {
+  return (
+    <>
+      <SortChoice
+        label="Признак"
+        value={sort.mode}
+        onChange={(value) => onChange({ mode: value as SpeciesMode })}
+        options={[
+          ['date', 'По дате добавления'],
+          ['name', 'По алфавиту'],
+          ['places', 'По числу мест ареала'],
+          ['alts', 'По числу альтернативных названий'],
+        ]}
+      />
+      <DirectionChoice value={sort.direction} onChange={(value) => onChange({ direction: value })} />
+      {latinOnly && (
+        <SortChoice
+          label="Только латынь"
+          value={sort.latin}
+          onChange={(value) => onChange({ latin: value as LatinPlace })}
+          options={[
+            ['mixed', 'В общем порядке'],
+            ['first', 'В начале'],
+            ['last', 'В конце'],
+          ]}
+        />
+      )}
+    </>
+  )
+}
+
+function DirectionChoice({
+  value,
+  onChange,
+}: {
+  value: SortDirection
+  onChange: (value: SortDirection) => void
+}) {
+  return (
+    <SortChoice
+      label="Направление"
+      value={value}
+      onChange={(next) => onChange(next as SortDirection)}
+      options={[
+        ['asc', 'По возрастанию'],
+        ['desc', 'По убыванию'],
+      ]}
+    />
+  )
+}
+
+function SortChoice({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: [string, string][]
+  onChange: (value: string) => void
+}) {
+  return (
+    <label className="sort-field">
+      <span>{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map(([option, title]) => (
+          <option key={option} value={option}>
+            {title}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }

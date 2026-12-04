@@ -13,6 +13,8 @@ interface StoredBird {
   russianEtymology?: string
   orderLatin?: string
   orderRussian?: string
+  familyLatin?: string
+  familyRussian?: string
   alternativeNames: unknown[]
   images: StoredImage[]
   rangeRegionIds: string[]
@@ -71,6 +73,8 @@ export async function saveBird(draft: BirdDraft): Promise<void> {
     russianEtymology: draft.russianEtymology,
     orderLatin: draft.orderLatin,
     orderRussian: draft.orderRussian,
+    familyLatin: draft.familyLatin,
+    familyRussian: draft.familyRussian,
     alternativeNames: draft.alternativeNames,
     images: await Promise.all(
       draft.images.map(async (image) => ({ id: image.id, dataUrl: await blobToDataUrl(image.blob) })),
@@ -150,6 +154,8 @@ async function toCard(bird: StoredBird): Promise<BirdCard> {
     russianEtymology: readText(bird.russianEtymology),
     orderLatin: readText(bird.orderLatin),
     orderRussian: readText(bird.orderRussian),
+    familyLatin: readText(bird.familyLatin),
+    familyRussian: readText(bird.familyRussian),
     alternativeNames: bird.alternativeNames.flatMap((item) => {
       const name = readAlternative(item)
       return name ? [name] : []
@@ -197,6 +203,8 @@ function toSummary(bird: BirdCard): BirdSummary {
     russianEtymology: bird.russianEtymology,
     orderLatin: bird.orderLatin,
     orderRussian: bird.orderRussian,
+    familyLatin: bird.familyLatin,
+    familyRussian: bird.familyRussian,
     alternativeNames: bird.alternativeNames,
     rangeRegionIds: bird.rangeRegionIds,
     rangeDescription: bird.rangeDescription,

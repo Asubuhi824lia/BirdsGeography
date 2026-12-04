@@ -68,6 +68,12 @@ export default function BirdViewPage() {
                   {bird.orderLatin && <span className="latin">{bird.orderLatin}</span>}
                 </p>
               )}
+              {(bird.familyRussian || bird.familyLatin) && (
+                <p className="card-order card-family">
+                  {bird.familyRussian && <span>{bird.familyRussian}</span>}
+                  {bird.familyLatin && <span className="latin">{bird.familyLatin}</span>}
+                </p>
+              )}
               <h1 className={namedInRussian ? undefined : 'latin'}>{title}</h1>
               {titleEtymology && <p className="etymology">{titleEtymology}</p>}
               {namedInRussian && <p className="latin lede">{bird.latinName}</p>}
