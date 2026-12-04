@@ -71,6 +71,10 @@ export default function BirdEditPage() {
       setError('Укажите латинское название.')
       return
     }
+    if (rangeRegionIds.length === 0) {
+      setError('Укажите ареал на карте.')
+      return
+    }
     setSaving(true)
     setError('')
     const cardId = id ?? crypto.randomUUID()
@@ -132,7 +136,7 @@ export default function BirdEditPage() {
                 autoComplete="off"
                 className="latin"
                 placeholder="Turdus merula"
-                aria-invalid={error.startsWith('Укажите') || undefined}
+                aria-invalid={error === 'Укажите латинское название.' || undefined}
               />
             </label>
             <label className="field">
@@ -188,7 +192,7 @@ export default function BirdEditPage() {
 
           <section className="block">
             <h2>Ареал на карте</h2>
-            <p className="lede">Отметки ниже относятся только к этой карточке и не меняют карту атласа.</p>
+            <p className="lede">Нужен хотя бы один регион. Отметки относятся только к этой карточке и не меняют карту атласа.</p>
             <RangeEditor
               selectedIds={rangeRegionIds}
               savedView={rangeView}

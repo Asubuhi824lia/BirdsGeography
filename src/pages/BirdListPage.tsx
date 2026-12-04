@@ -4,6 +4,7 @@ import { clearLocalCards, loadBirdList, localCardsJson } from '../birds/storage'
 import { birdTitle } from '../birds/types'
 import type { BirdSummary } from '../birds/types'
 import { PageFrame } from '../components/PageFrame'
+import { RangeThumb } from '../components/RangeThumb'
 
 function addedOn(timestamp: number) {
   return new Date(timestamp).toLocaleDateString('ru', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -115,7 +116,7 @@ export default function BirdListPage() {
       {error && <p className="field-error">{error}</p>}
       {notice && <p className="empty-note">{notice}</p>}
       {ready && !error && cards.length === 0 && (
-        <p className="empty-note">Пока нет ни одной карточки. Добавьте первую — достаточно латинского названия.</p>
+        <p className="empty-note">Пока нет ни одной карточки. Для новой нужны латинское название и ареал на карте.</p>
       )}
       {cards.length > 0 && (
         <ul className="card-grid">
@@ -125,13 +126,21 @@ export default function BirdListPage() {
             return (
               <li key={bird.id}>
                 <Link className="bird-card" to={`/birds/${bird.id}`}>
-                  {covers[bird.id] ? (
-                    <img src={covers[bird.id]} alt="" />
-                  ) : (
-                    <span className="cover-empty">Нет фото</span>
-                  )}
+                  <span className="bird-card-media">
+                    {covers[bird.id] ? (
+                      <img src={covers[bird.id]} alt="" />
+                    ) : (
+                      <span className="cover-empty">Нет фото</span>
+                    )}
+                    <RangeThumb regionIds={bird.rangeRegionIds} view={bird.rangeView} />
+                  </span>
                   <span className="bird-card-body">
                     <span className={namedInRussian ? 'bird-card-title' : 'bird-card-title latin'}>{title}</span>
+                    {bird.alternativeNames.length > 0 && (
+                      <span className="bird-card-alts" title="Альтернативные названия">
+                        {bird.alternativeNames.join(', ')}
+                      </span>
+                    )}
                     {namedInRussian && <span className="latin">{bird.latinName}</span>}
                     <span className="bird-card-date">Добавлена {addedOn(bird.createdAt)}</span>
                   </span>

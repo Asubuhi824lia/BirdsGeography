@@ -38,6 +38,9 @@ export interface BirdSummary {
   id: string
   latinName: string
   russianName: string
+  alternativeNames: string[]
+  rangeRegionIds: string[]
+  rangeView: RangeView | null
   createdAt: number
   updatedAt: number
   cover: Blob | null
