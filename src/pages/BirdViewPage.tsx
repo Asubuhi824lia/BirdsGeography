@@ -121,7 +121,7 @@ export default function BirdViewPage() {
               <p className="empty-note">На карте ареал не отмечен.</p>
             )}
             <div className="range-view">
-              <WorldMap selected={range} />
+              <WorldMap selected={range} focusSelection />
             </div>
           </section>
         </>

@@ -25,7 +25,7 @@ export function RangeEditor({
         onToggle={onToggle}
         onClear={onClear}
       />
-      <WorldMap selected={selected} />
+      <WorldMap selected={selected} focusSelection />
     </div>
   )
 }
