@@ -20,6 +20,8 @@ export default function BirdEditPage() {
   const [latinEtymology, setLatinEtymology] = useState('')
   const [russianName, setRussianName] = useState('')
   const [russianEtymology, setRussianEtymology] = useState('')
+  const [orderLatin, setOrderLatin] = useState('')
+  const [orderRussian, setOrderRussian] = useState('')
   const [alternatives, setAlternatives] = useState<AlternativeName[]>([])
   const [images, setImages] = useState<GalleryItem[]>([])
   const [rangeRegionIds, setRangeRegionIds] = useState<string[]>([])
@@ -44,6 +46,8 @@ export default function BirdEditPage() {
         setLatinEtymology(bird.latinEtymology)
         setRussianName(bird.russianName)
         setRussianEtymology(bird.russianEtymology)
+        setOrderLatin(bird.orderLatin)
+        setOrderRussian(bird.orderRussian)
         setAlternatives(bird.alternativeNames)
         setImages(bird.images.map((image) => ({ id: image.id, blob: image.blob })))
         setRangeRegionIds(bird.rangeRegionIds)
@@ -91,6 +95,8 @@ export default function BirdEditPage() {
         latinEtymology: latinEtymology.trim(),
         russianName: russianName.trim(),
         russianEtymology: russianEtymology.trim(),
+        orderLatin: orderLatin.trim(),
+        orderRussian: orderRussian.trim(),
         alternativeNames: alternatives
           .map((item) => ({ name: item.name.trim(), etymology: item.etymology.trim() }))
           .filter((item) => item.name),
@@ -178,6 +184,28 @@ export default function BirdEditPage() {
                   onChange={(event) => setRussianEtymology(event.target.value)}
                   autoComplete="off"
                   placeholder="Откуда взялось название"
+                />
+              </label>
+            </div>
+            <div className="field name-pair order-pair">
+              <span className="order-caption">Отряд</span>
+              <label className="name-field">
+                <span>Название на латыни</span>
+                <input
+                  value={orderLatin}
+                  onChange={(event) => setOrderLatin(event.target.value)}
+                  autoComplete="off"
+                  className="latin"
+                  placeholder="Passeriformes"
+                />
+              </label>
+              <label className="etymology-field">
+                <span>Название на русском</span>
+                <input
+                  value={orderRussian}
+                  onChange={(event) => setOrderRussian(event.target.value)}
+                  autoComplete="off"
+                  placeholder="Воробьинообразные"
                 />
               </label>
             </div>

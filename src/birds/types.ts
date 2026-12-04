@@ -20,6 +20,8 @@ export interface BirdCard {
   latinEtymology: string
   russianName: string
   russianEtymology: string
+  orderLatin: string
+  orderRussian: string
   alternativeNames: AlternativeName[]
   images: BirdImage[]
   rangeRegionIds: string[]
@@ -35,6 +37,8 @@ export interface BirdDraft {
   latinEtymology: string
   russianName: string
   russianEtymology: string
+  orderLatin: string
+  orderRussian: string
   alternativeNames: AlternativeName[]
   images: BirdImage[]
   rangeRegionIds: string[]
@@ -49,6 +53,8 @@ export interface BirdSummary {
   latinEtymology: string
   russianName: string
   russianEtymology: string
+  orderLatin: string
+  orderRussian: string
   alternativeNames: AlternativeName[]
   rangeRegionIds: string[]
   rangeView: RangeView | null

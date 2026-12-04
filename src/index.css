@@ -918,6 +918,18 @@ h1 {
   margin-top: 0;
 }
 
+.order-pair .order-caption {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.order-pair .name-field { grid-row: 2; }
+
+.order-pair .etymology-field {
+  grid-column: 2;
+  grid-row: 2;
+}
+
 .field input,
 .field textarea,
 .paragraph-field {
@@ -991,6 +1003,12 @@ h1 {
   .alt-row .stress-editor { grid-column: 1 / -1; grid-row: 2; }
 
   .alt-row:has(.stress-editor) .etymology-input { grid-row: 3; }
+
+  .order-pair .order-caption { grid-column: 1; grid-row: 1; }
+
+  .order-pair .name-field { grid-row: 2; }
+
+  .order-pair .etymology-field { grid-column: 1; grid-row: 3; }
 }
 
 .stress-editor { margin-top: 6px; }
@@ -1031,6 +1049,91 @@ h1 {
 .empty-note {
   margin: 8px 0;
   color: var(--muted);
+}
+
+.card-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.card-order .latin { font-size: 15px; }
+
+.order-list { display: flex; flex-direction: column; gap: 8px; }
+
+.order-section { margin: 0; }
+
+.order-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 2px 0 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.order-toggle-name {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  min-width: 0;
+}
+
+.order-note {
+  flex: 1 0 100%;
+  color: var(--country);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.order-title {
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.order-title.latin { font-style: italic; }
+
+.order-latin {
+  color: var(--muted);
+  font-size: 1.05rem;
+}
+
+.order-count {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.order-chevron {
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  flex: none;
+}
+
+.order-toggle[aria-expanded='false'] .order-chevron {
+  transform: translateY(1px) rotate(-45deg);
 }
 
 .card-grid {
