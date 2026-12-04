@@ -141,9 +141,12 @@ export default function SetViewPage() {
     [members],
   )
   const active = useMemo(() => {
-    if (hovered.length > 0) return hovered
-    if (pinned) return [pinned]
-    return NO_SPECIES
+    const ids: string[] = []
+    if (pinned) ids.push(pinned)
+    for (const id of hovered) {
+      if (!ids.includes(id)) ids.push(id)
+    }
+    return ids.length > 0 ? ids : NO_SPECIES
   }, [hovered, pinned])
 
   const onHover = useCallback((ids: string[]) => {
@@ -202,7 +205,7 @@ export default function SetViewPage() {
           <p className="lede">
             {members.length === 0
               ? 'Карточек из этой подборки больше нет.'
-              : `${speciesCountLabel(members.length)}. Наведите, чтобы выделить ареал. Щелчок закрепляет его.`}
+              : `${speciesCountLabel(members.length)}. Наведите, чтобы выделить ареал и поставить подпись. Щелчок закрепляет их.`}
           </p>
         </header>
         <ul className="set-species">
@@ -210,7 +213,7 @@ export default function SetViewPage() {
             <SpeciesRow
               key={member.bird.id}
               member={member}
-              hot={active.includes(member.bird.id)}
+              hot={hovered.length > 0 ? hovered.includes(member.bird.id) : pinned === member.bird.id}
               pinned={pinned === member.bird.id}
               onHover={onHover}
               onToggle={togglePin}

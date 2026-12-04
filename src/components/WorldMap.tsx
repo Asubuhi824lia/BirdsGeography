@@ -1,4 +1,5 @@
 import { geoEqualEarth, geoGraticule, geoPath } from 'd3-geo'
+import type { GeoPath } from 'd3-geo'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { inContinent } from '../data/continents'
@@ -67,6 +68,58 @@ interface PreparedPlace {
 function frameKeyFor(selectionKey: string, view: RangeView | null) {
   if (!view) return `${selectionKey}#auto`
   return `${selectionKey}#${view.k}:${view.lon}:${view.lat}`
+}
+
+function markerPoint(path: GeoPath, region: Region) {
+  if (region.kind === 'place') {
+    const geometry = { type: 'Polygon' as const, coordinates: [region.ring] }
+    const [x, y] = path.centroid(geometry)
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null
+    return { x, y, area: Math.abs(path.area(geometry)), name: region.name }
+  }
+  let best: { x: number; y: number; area: number; name: string } | null = null
+  for (const piece of landPieces) {
+    if (!piece.countryId || !region.countryIds.includes(piece.countryId)) continue
+    if (region.kind === 'continent' && !inContinent(region.id, piece.lon, piece.lat)) continue
+    const area = Math.abs(path.area(piece.geometry))
+    if (!Number.isFinite(area) || (best && area <= best.area)) continue
+    const [x, y] = path.centroid(piece.geometry)
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue
+    best = { x, y, area, name: region.name }
+  }
+  return best
+}
+
+function anchorMarker(item: MapSpecies, path: GeoPath, transform: Transform) {
+  let anchor: { x: number; y: number; area: number; name: string } | null = null
+  let regionCount = 0
+  for (const region of item.regions) {
+    const point = markerPoint(path, region)
+    if (!point) continue
+    regionCount += 1
+    if (anchor && point.area <= anchor.area) continue
+    anchor = point
+  }
+  if (!anchor) return null
+  return {
+    id: item.id,
+    tip: {
+      labels: [{ id: item.id, name: item.name, kind: 'country' as const, color: item.color }],
+      hint: regionCount === 1 ? anchor.name : undefined,
+    },
+    x: anchor.x * transform.k + transform.x,
+    y: anchor.y * transform.k + transform.y,
+  }
+}
+
+function separateMarkers<T extends { x: number; y: number }>(markers: T[]) {
+  const placed: { x: number; y: number }[] = []
+  return markers.map((marker) => {
+    let y = marker.y
+    while (placed.some((point) => Math.hypot(point.x - marker.x, point.y - y) < 28)) y += 48
+    placed.push({ x: marker.x, y })
+    return { ...marker, y }
+  })
 }
 
 function zoomAt(current: Transform, mx: number, my: number, factor: number): Transform {
@@ -172,6 +225,33 @@ const PlaceLayer = memo(function PlaceLayer({
     )
   })
 })
+
+function AnchoredTip({
+  marker,
+  place,
+}: {
+  marker: { id: string; tip: TipState; x: number; y: number }
+  place: (el: HTMLElement | null, x: number, y: number) => void
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    place(ref.current, marker.x, marker.y)
+  }, [marker.tip, marker.x, marker.y, place])
+  return (
+    <div ref={ref} className="tip is-on" role="tooltip">
+      {marker.tip.labels.map((label) => (
+        <div className="tip-line" key={label.id}>
+          <i
+            className={label.color ? 'swatch' : `swatch swatch-${label.kind}`}
+            style={label.color ? { background: label.color } : undefined}
+          />
+          <span>{label.name}</span>
+        </div>
+      ))}
+      {marker.tip.hint && <div className="tip-hint">{marker.tip.hint}</div>}
+    </div>
+  )
+}
 
 export function WorldMap({
   selected,
@@ -323,9 +403,19 @@ export function WorldMap({
     return prepared.places.filter((place) => chosen.has(place.id))
   }, [prepared, selected])
 
-  const placeTip = useCallback((x: number, y: number) => {
+  const anchoredMarkers = useMemo(() => {
+    if (!species || !prepared || activeSpeciesIds.length === 0) return []
+    const path = geoPath(prepared.projection)
+    return activeSpeciesIds.flatMap((id) => {
+      const item = species.find((entry) => entry.id === id)
+      if (!item) return []
+      const marker = anchorMarker(item, path, transform)
+      return marker ? [marker] : []
+    })
+  }, [activeSpeciesIds, prepared, species, transform])
+
+  const placeTip = useCallback((el: HTMLElement | null, x: number, y: number) => {
     const frame = frameRef.current
-    const el = tipRef.current
     if (!frame || !el) return
     const margin = 10
     const width = el.offsetWidth
@@ -337,9 +427,12 @@ export function WorldMap({
     el.style.top = `${top}px`
   }, [])
 
+  const pointerIds = new Set(tip?.labels.map((label) => label.id) ?? [])
+  const parkedMarkers = separateMarkers(anchoredMarkers.filter((marker) => !pointerIds.has(marker.id)))
+
   useLayoutEffect(() => {
     if (!tip) return
-    placeTip(tipPos.current.x, tipPos.current.y)
+    placeTip(tipRef.current, tipPos.current.x, tipPos.current.y)
   }, [placeTip, tip])
 
   const clearTip = useCallback(() => {
@@ -376,7 +469,7 @@ export function WorldMap({
         setTip({ labels: painted.labels, hint })
         if (painted.species) onSpeciesPoint?.(painted.species.map((mark) => mark.id))
       } else {
-        placeTip(point.x, point.y)
+        placeTip(tipRef.current, point.x, point.y)
       }
     },
     [localPoint, onSpeciesPoint, paint, placeTip],
@@ -406,7 +499,7 @@ export function WorldMap({
       if (dragRef.current?.moved || hotKeyRef.current !== placeId) return
       const point = localPoint(event)
       tipPos.current = point
-      placeTip(point.x, point.y)
+      placeTip(tipRef.current, point.x, point.y)
     },
     [localPoint, placeTip],
   )
@@ -628,6 +721,9 @@ export function WorldMap({
         ))}
         {tip?.hint && <div className="tip-hint">{tip.hint}</div>}
       </div>
+      {parkedMarkers.map((marker) => (
+        <AnchoredTip key={marker.id} marker={marker} place={placeTip} />
+      ))}
       {!species && (
         <ul className="legend">
           <li>
