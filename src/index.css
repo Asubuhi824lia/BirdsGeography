@@ -785,6 +785,16 @@ h1 {
   text-decoration: none;
 }
 
+button.text-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .text-link:hover { text-decoration: underline; }
 
 .page-bar .text-link.is-active,
@@ -2198,6 +2208,60 @@ h1 {
   font-size: 1.7rem;
   font-weight: 600;
   letter-spacing: -0.03em;
+}
+
+.match-dialog.is-settings {
+  width: min(520px, 100%);
+  max-height: min(640px, calc(100dvh - 48px));
+  overflow: auto;
+}
+
+.match-settings-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+}
+
+.match-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match-name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.match-name-field > span { font-weight: 700; }
+
+.match-name-field select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.match-name-note {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.match-name-note span {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .match-close {

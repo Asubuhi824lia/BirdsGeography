@@ -4,11 +4,13 @@ import { Link, useParams } from 'react-router'
 import confetti from 'canvas-confetti'
 import { regionsByIds } from '../data/catalog'
 import { loadBirdList } from '../birds/storage'
-import { loadSets, membersOf } from '../birds/sets'
+import { loadSets, membersOf, saveMatchNames } from '../birds/sets'
 import type { BirdSet } from '../birds/sets'
-import type { BirdSummary } from '../birds/types'
+import { birdTitle } from '../birds/types'
+import type { AlternativeName, BirdSummary } from '../birds/types'
 import { BirdNames } from '../components/BirdNames'
 import { BirdPhoto } from '../components/BirdPhoto'
+import { NameNote } from '../components/NameNote'
 import { PageFrame } from '../components/PageFrame'
 import { WorldMap } from '../components/WorldMap'
 import type { MapSpecies } from '../components/WorldMap'
@@ -75,12 +77,30 @@ function slotAt(x: number, y: number) {
   return node?.closest<HTMLElement>('[data-slot]')?.dataset.slot ?? null
 }
 
-function MatchCard({ bird }: { bird: BirdSummary }) {
+function matchAlias(bird: BirdSummary, names: Record<string, string>) {
+  const chosen = names[bird.id]
+  if (!chosen) return undefined
+  return bird.alternativeNames.find((item) => item.name === chosen)
+}
+
+function MatchNames({ bird, alias }: { bird: BirdSummary; alias?: AlternativeName }) {
+  if (!alias) return <BirdNames bird={bird} />
+  return (
+    <>
+      <span className="species-title-line">
+        <NameNote className="bird-card-title" name={alias.name} etymology={alias.etymology} />
+      </span>
+      <NameNote className="latin" name={bird.latinName} etymology={bird.latinEtymology} />
+    </>
+  )
+}
+
+function MatchCard({ bird, alias }: { bird: BirdSummary; alias?: AlternativeName }) {
   return (
     <div className="match-card">
       <BirdPhoto blob={bird.images[0]} />
       <span className="species-copy">
-        <BirdNames bird={bird} />
+        <MatchNames bird={bird} alias={alias} />
       </span>
     </div>
   )
@@ -101,6 +121,8 @@ export default function SetMatchPage() {
   const [mistakes, setMistakes] = useState(0)
   const [finished, setFinished] = useState(false)
   const [modal, setModal] = useState(false)
+  const [settings, setSettings] = useState(false)
+  const [matchNames, setMatchNames] = useState<Record<string, string>>({})
   const dragRef = useRef<Drag | null>(null)
   const flyingRef = useRef(false)
   const ghostRef = useRef<HTMLDivElement>(null)
@@ -122,6 +144,8 @@ export default function SetMatchPage() {
         setMistakes(0)
         setFinished(false)
         setModal(false)
+        setSettings(false)
+        setMatchNames(found?.matchNames ?? {})
         setHovered([])
         setReady(true)
       })
@@ -147,13 +171,15 @@ export default function SetMatchPage() {
   }, [set])
 
   useEffect(() => {
-    if (!modal) return
+    if (!modal && !settings) return
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') setModal(false)
+      if (event.key !== 'Escape') return
+      if (settings) setSettings(false)
+      else setModal(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [modal])
+  }, [modal, settings])
 
   const species = useMemo<MapSpecies[]>(
     () =>
@@ -298,6 +324,14 @@ export default function SetMatchPage() {
     flyHome(drag.id)
   }
 
+  function chooseName(birdId: string, name: string) {
+    const next = { ...matchNames }
+    if (name) next[birdId] = name
+    else delete next[birdId]
+    setMatchNames(next)
+    if (set) saveMatchNames(set.id, next)
+  }
+
   function restart() {
     placedRef.current = new Set()
     setPlaced(new Set())
@@ -370,6 +404,7 @@ export default function SetMatchPage() {
             {deck.map((birdId) => {
               const member = byId.get(birdId)
               if (!member) return null
+              const alias = matchAlias(member.bird, matchNames)
               return (
                 <li key={birdId}>
                   <div
@@ -385,7 +420,7 @@ export default function SetMatchPage() {
                   >
                     <BirdPhoto blob={member.bird.images[0]} />
                     <span className="species-copy">
-                      <BirdNames bird={member.bird} />
+                      <MatchNames bird={member.bird} alias={alias} />
                     </span>
                   </div>
                 </li>
@@ -410,6 +445,11 @@ export default function SetMatchPage() {
               Подборки
             </Link>
             <span className="panel-links">
+              {members.length > 0 && (
+                <button type="button" className="text-link" onClick={() => setSettings(true)}>
+                  Настройки
+                </button>
+              )}
               <Link className="text-link" to={exitTo}>
                 К подборке
               </Link>
@@ -432,7 +472,7 @@ export default function SetMatchPage() {
                 onMouseLeave={() => onHover([])}
               >
                 {missed && <span key={wrong.tick} className="match-miss" aria-hidden="true" />}
-                {filled && <MatchCard bird={member.bird} />}
+                {filled && <MatchCard bird={member.bird} alias={matchAlias(member.bird, matchNames)} />}
               </li>
             )
           })}
@@ -440,7 +480,56 @@ export default function SetMatchPage() {
       </aside>
       {dragBird && lift && (
         <div ref={ghostRef} className="match-ghost" style={{ width: lift.width, height: lift.height }}>
-          <MatchCard bird={dragBird} />
+          <MatchCard bird={dragBird} alias={matchAlias(dragBird, matchNames)} />
+        </div>
+      )}
+      {settings && (
+        <div className="match-modal" role="presentation" onClick={() => setSettings(false)}>
+          <div
+            className="match-dialog is-settings"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="match-settings-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button type="button" className="match-close" aria-label="Закрыть" onClick={() => setSettings(false)}>
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            </button>
+            <h2 id="match-settings-title">Настройки сопоставления</h2>
+            <p className="match-settings-note">
+              Выберите название из других имён птицы. Оно заменит основное, латинское название останется.
+            </p>
+            <ul className="match-settings">
+              {members.map((member) => {
+                const stored = matchNames[member.bird.id] ?? ''
+                const value = member.bird.alternativeNames.some((item) => item.name === stored) ? stored : ''
+                return (
+                  <li key={member.bird.id}>
+                    {member.bird.alternativeNames.length > 0 ? (
+                      <label className="match-name-field">
+                        <span>{birdTitle(member.bird)}</span>
+                        <select value={value} onChange={(event) => chooseName(member.bird.id, event.target.value)}>
+                          <option value="">Основное название</option>
+                          {member.bird.alternativeNames.map((item, index) => (
+                            <option key={`${index}-${item.name}`} value={item.name}>
+                              {item.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : (
+                      <p className="match-name-note">
+                        <span>{birdTitle(member.bird)}</span>
+                        Других названий нет.
+                      </p>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
         </div>
       )}
       {modal && (

@@ -6,6 +6,7 @@ export interface BirdSet {
   birdIds: string[]
   createdAt: number
   updatedAt: number
+  matchNames?: Record<string, string>
 }
 
 export interface SetMember {
@@ -67,6 +68,7 @@ export function saveSet(draft: { id: string; theme: string; birdIds: string[] })
     birdIds: draft.birdIds,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
+    ...(existing?.matchNames ? { matchNames: existing.matchNames } : {}),
   }
   const next = existing ? stored.map((set) => (set.id === draft.id ? record : set)) : [...stored, record]
   writeSets(next)
@@ -76,12 +78,42 @@ export function deleteSet(id: string): void {
   writeSets(readSets().filter((set) => set.id !== id))
 }
 
+export function saveMatchNames(id: string, matchNames: Record<string, string>): void {
+  const stored = readSets()
+  if (!stored.some((set) => set.id === id)) return
+  const kept = Object.fromEntries(Object.entries(matchNames).filter((entry) => entry[1]))
+  writeSets(
+    stored.map((set) => {
+      if (set.id !== id) return set
+      const next = { ...set }
+      if (Object.keys(kept).length > 0) next.matchNames = kept
+      else delete next.matchNames
+      return next
+    }),
+  )
+}
+
 function readSets(): BirdSet[] {
   const raw = localStorage.getItem(STORAGE_KEY)
   if (!raw) return []
   const parsed: unknown = JSON.parse(raw)
   if (!Array.isArray(parsed)) throw new Error('Не удалось прочитать сохранённые подборки.')
-  return parsed.filter(isStoredSet)
+  return parsed.flatMap((item) => {
+    if (!isStoredSet(item)) return []
+    const matchNames = matchNamesOf(item)
+    return [matchNames ? { ...item, matchNames } : item]
+  })
+}
+
+function matchNamesOf(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const raw = (value as { matchNames?: unknown }).matchNames
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const names: Record<string, string> = {}
+  for (const [key, item] of Object.entries(raw)) {
+    if (typeof item === 'string' && item) names[key] = item
+  }
+  return Object.keys(names).length > 0 ? names : undefined
 }
 
 function writeSets(sets: BirdSet[]): void {
