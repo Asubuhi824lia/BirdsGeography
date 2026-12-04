@@ -5,6 +5,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react'
 import { inContinent } from '../data/continents'
 import { PLACES } from '../data/places'
 import { countryNameById, landPieces } from '../data/world'
+import type { RangeView } from '../birds/types'
 import { kindRank, type PoliticalRegion, type Region, type RegionKind } from '../kinds'
 
 interface Transform {
@@ -118,6 +119,30 @@ function fitToRegions(projection: GeoProjection, selected: Region[], width: numb
   }
 }
 
+function frameKeyFor(selectionKey: string, view: RangeView | null) {
+  if (!view) return `${selectionKey}#auto`
+  return `${selectionKey}#${view.k}:${view.lon}:${view.lat}`
+}
+
+function regionFullyVisible(box: Bounds, view: Transform, width: number, height: number) {
+  const left = box.x0 * view.k + view.x
+  const top = box.y0 * view.k + view.y
+  const right = box.x1 * view.k + view.x
+  const bottom = box.y1 * view.k + view.y
+  return left >= -1 && top >= -1 && right <= width + 1 && bottom <= height + 1
+}
+
+function viewToTransform(projection: GeoProjection, view: RangeView, width: number, height: number): Transform {
+  const projected = projection([view.lon, view.lat])
+  if (!projected || !Number.isFinite(projected[0]) || !Number.isFinite(projected[1])) return { k: 1, x: 0, y: 0 }
+  const k = clamp(view.k, MIN_K, MAX_K)
+  return {
+    k,
+    x: width / 2 - projected[0] * k,
+    y: height / 2 - projected[1] * k,
+  }
+}
+
 function zoomAt(current: Transform, mx: number, my: number, factor: number): Transform {
   const next = clamp(current.k * factor, MIN_K, MAX_K)
   if (next <= MIN_K + 0.001) return { k: 1, x: 0, y: 0 }
@@ -200,9 +225,13 @@ const PlaceLayer = memo(function PlaceLayer({
 export function WorldMap({
   selected,
   focusSelection = false,
+  savedView = null,
+  onSaveView,
 }: {
   selected: Region[]
   focusSelection?: boolean
+  savedView?: RangeView | null
+  onSaveView?: (view: RangeView) => void
 }) {
   const frameRef = useRef<HTMLDivElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
@@ -210,6 +239,7 @@ export function WorldMap({
   const shownPieceRef = useRef<string | null>(null)
   const dragRef = useRef<{ moved: boolean } | null>(null)
   const framedKey = useRef<string | null>(null)
+  const noteTransform = useRef<string | null>(null)
   const tipPos = useRef({ x: 0, y: 0 })
 
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -217,6 +247,8 @@ export function WorldMap({
   const [dragging, setDragging] = useState(false)
   const [hotKey, setHotKey] = useState<string | null>(null)
   const [tip, setTip] = useState<TipState | null>(null)
+  const [adoptError, setAdoptError] = useState('')
+  const [adoptNote, setAdoptNote] = useState('')
 
   const paint = useMemo(() => {
     const countries = selected.filter(
@@ -380,14 +412,25 @@ export function WorldMap({
   }, [clearTip])
 
   const selectionKey = selected.map((region) => region.id).join('\0')
+  const frameKey = frameKeyFor(selectionKey, savedView)
+  const transformKey = `${transform.k}|${transform.x}|${transform.y}`
 
   useLayoutEffect(() => {
     if (!focusSelection || !prepared) return
-    if (framedKey.current === selectionKey) return
-    framedKey.current = selectionKey
-    const next = fitToRegions(prepared.projection, selected, size.width, size.height)
+    if (framedKey.current === frameKey) return
+    framedKey.current = frameKey
+    const next = savedView
+      ? viewToTransform(prepared.projection, savedView, size.width, size.height)
+      : fitToRegions(prepared.projection, selected, size.width, size.height)
     setTransform((current) => (current.k === next.k && current.x === next.x && current.y === next.y ? current : next))
-  }, [focusSelection, prepared, selected, selectionKey, size.height, size.width])
+  }, [focusSelection, frameKey, prepared, savedView, selected, size.height, size.width])
+
+  useEffect(() => {
+    if (noteTransform.current === null || noteTransform.current === transformKey) return
+    noteTransform.current = null
+    setAdoptError('')
+    setAdoptNote('')
+  }, [transformKey])
 
   useLayoutEffect(() => {
     const frame = frameRef.current
@@ -450,6 +493,40 @@ export function WorldMap({
     window.addEventListener('pointerup', up)
   }
 
+  function rememberTransformNote() {
+    noteTransform.current = `${transform.k}|${transform.x}|${transform.y}`
+  }
+
+  function adoptView() {
+    if (!prepared || !onSaveView) return
+    const auto = fitToRegions(prepared.projection, selected, size.width, size.height)
+    const box = selectionBounds(geoPath(prepared.projection), selected)
+    const fullyVisible = !box || regionFullyVisible(box, transform, size.width, size.height)
+    if (!fullyVisible && transform.k < auto.k - 0.01) {
+      setAdoptNote('')
+      setAdoptError('Не все указанные места видны полностью, а масштаб меньше автоматически подобранного.')
+      rememberTransformNote()
+      return
+    }
+    const invert = prepared.projection.invert
+    const center = invert?.([
+      (size.width / 2 - transform.x) / transform.k,
+      (size.height / 2 - transform.y) / transform.k,
+    ])
+    if (!center || !Number.isFinite(center[0]) || !Number.isFinite(center[1])) {
+      setAdoptNote('')
+      setAdoptError('Не удалось запомнить этот масштаб.')
+      rememberTransformNote()
+      return
+    }
+    const view = { k: transform.k, lon: center[0], lat: center[1] }
+    framedKey.current = frameKeyFor(selectionKey, view)
+    setAdoptError('')
+    setAdoptNote('Стартовый масштаб задан. Сохраните карточку, чтобы открывать её с ним.')
+    rememberTransformNote()
+    onSaveView(view)
+  }
+
   function zoomBy(factor: number) {
     const frame = frameRef.current
     if (!frame) return
@@ -459,6 +536,15 @@ export function WorldMap({
   return (
     <div ref={frameRef} className={dragging ? 'map-frame is-dragging' : 'map-frame'}>
       <p className="map-hint">Колесо — масштаб, перетаскивание — сдвиг</p>
+      {onSaveView && (
+        <div className="map-adopt">
+          <button type="button" className="ghost-btn" onClick={adoptView}>
+            Задать стартовый масштаб
+          </button>
+          {adoptError && <p className="map-adopt-error">{adoptError}</p>}
+          {!adoptError && adoptNote && <p className="map-adopt-note">{adoptNote}</p>}
+        </div>
+      )}
       {prepared && (
         <svg
           className="map-svg"

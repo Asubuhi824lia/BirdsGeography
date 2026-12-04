@@ -1,3 +1,9 @@
+export interface RangeView {
+  k: number
+  lon: number
+  lat: number
+}
+
 export interface BirdImage {
   id: string
   blob: Blob
@@ -11,6 +17,7 @@ export interface BirdCard {
   images: BirdImage[]
   rangeRegionIds: string[]
   rangeDescription: string
+  rangeView: RangeView | null
   createdAt: number
   updatedAt: number
 }
@@ -23,6 +30,7 @@ export interface BirdDraft {
   images: BirdImage[]
   rangeRegionIds: string[]
   rangeDescription: string
+  rangeView?: RangeView | null
   createdAt?: number
 }
 

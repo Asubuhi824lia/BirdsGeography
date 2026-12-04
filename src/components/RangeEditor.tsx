@@ -1,16 +1,21 @@
 import { useMemo } from 'react'
+import type { RangeView } from '../birds/types'
 import { CONTINENTS, PLACES, countryRegions, regionsByIds } from '../data/catalog'
 import { RegionPanel } from './RegionPanel'
 import { WorldMap } from './WorldMap'
 
 export function RangeEditor({
   selectedIds,
+  savedView = null,
   onToggle,
   onClear,
+  onSaveView,
 }: {
   selectedIds: string[]
+  savedView?: RangeView | null
   onToggle: (id: string) => void
   onClear: () => void
+  onSaveView: (view: RangeView) => void
 }) {
   const selected = useMemo(() => regionsByIds(selectedIds), [selectedIds])
 
@@ -25,7 +30,7 @@ export function RangeEditor({
         onToggle={onToggle}
         onClear={onClear}
       />
-      <WorldMap selected={selected} focusSelection />
+      <WorldMap selected={selected} focusSelection savedView={savedView} onSaveView={onSaveView} />
     </div>
   )
 }

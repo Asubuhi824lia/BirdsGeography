@@ -499,6 +499,39 @@ h1 {
   box-shadow: 0 8px 24px rgba(28, 40, 36, 0.08);
 }
 
+.map-adopt {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: min(280px, calc(100% - 220px));
+}
+
+.map-adopt .ghost-btn {
+  padding: 8px 12px;
+  background: rgba(251, 247, 241, 0.94);
+  font-size: 13px;
+}
+
+.map-adopt-note,
+.map-adopt-error {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(251, 247, 241, 0.94);
+  box-shadow: 0 8px 24px rgba(28, 40, 36, 0.08);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: right;
+}
+
+.map-adopt-error { color: var(--country); }
+
 .map-hint {
   top: 14px;
   left: 16px;

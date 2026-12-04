@@ -1,4 +1,4 @@
-import type { BirdCard, BirdDraft, BirdImage, BirdSummary } from './types'
+import type { BirdCard, BirdDraft, BirdImage, BirdSummary, RangeView } from './types'
 
 interface StoredImage {
   id: string
@@ -13,6 +13,7 @@ interface StoredBird {
   images: StoredImage[]
   rangeRegionIds: string[]
   rangeDescription: string
+  rangeView?: RangeView | null
   createdAt: number
   updatedAt: number
 }
@@ -68,6 +69,7 @@ export async function saveBird(draft: BirdDraft): Promise<void> {
     ),
     rangeRegionIds: draft.rangeRegionIds,
     rangeDescription: draft.rangeDescription,
+    rangeView: draft.rangeView ?? null,
     createdAt: existing?.createdAt ?? draft.createdAt ?? now,
     updatedAt: now,
   }
@@ -140,9 +142,18 @@ async function toCard(bird: StoredBird): Promise<BirdCard> {
     images,
     rangeRegionIds: bird.rangeRegionIds.filter((id) => typeof id === 'string'),
     rangeDescription: bird.rangeDescription,
+    rangeView: readRangeView(bird.rangeView),
     createdAt: bird.createdAt,
     updatedAt: bird.updatedAt,
   }
+}
+
+function readRangeView(value: unknown): RangeView | null {
+  if (!value || typeof value !== 'object') return null
+  const view = value as Partial<RangeView>
+  if (typeof view.k !== 'number' || typeof view.lon !== 'number' || typeof view.lat !== 'number') return null
+  if (![view.k, view.lon, view.lat].every(Number.isFinite)) return null
+  return { k: view.k, lon: view.lon, lat: view.lat }
 }
 
 function toSummary(bird: BirdCard): BirdSummary {

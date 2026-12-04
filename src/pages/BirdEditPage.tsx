@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { deleteBird, getBird, saveBird } from '../birds/storage'
+import type { RangeView } from '../birds/types'
 import { GalleryField } from '../components/GalleryField'
 import type { GalleryItem } from '../components/GalleryField'
 import { PageFrame } from '../components/PageFrame'
@@ -19,6 +20,7 @@ export default function BirdEditPage() {
   const [images, setImages] = useState<GalleryItem[]>([])
   const [rangeRegionIds, setRangeRegionIds] = useState<string[]>([])
   const [rangeDescription, setRangeDescription] = useState('')
+  const [rangeView, setRangeView] = useState<RangeView | null>(null)
   const [createdAt, setCreatedAt] = useState<number | undefined>(undefined)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -40,6 +42,7 @@ export default function BirdEditPage() {
         setImages(bird.images.map((image) => ({ id: image.id, blob: image.blob })))
         setRangeRegionIds(bird.rangeRegionIds)
         setRangeDescription(bird.rangeDescription)
+        setRangeView(bird.rangeView)
         setCreatedAt(bird.createdAt)
         setReady(true)
       })
@@ -58,6 +61,7 @@ export default function BirdEditPage() {
     setRangeRegionIds((current) =>
       current.includes(regionId) ? current.filter((item) => item !== regionId) : [...current, regionId],
     )
+    setRangeView(null)
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -79,6 +83,7 @@ export default function BirdEditPage() {
         images: images.map((image) => ({ id: image.id, blob: image.blob })),
         rangeRegionIds,
         rangeDescription: rangeDescription.trim(),
+        rangeView,
         createdAt,
       })
       navigate(`/birds/${cardId}`)
@@ -186,8 +191,13 @@ export default function BirdEditPage() {
             <p className="lede">Отметки ниже относятся только к этой карточке и не меняют карту атласа.</p>
             <RangeEditor
               selectedIds={rangeRegionIds}
+              savedView={rangeView}
               onToggle={toggleRegion}
-              onClear={() => setRangeRegionIds([])}
+              onClear={() => {
+                setRangeRegionIds([])
+                setRangeView(null)
+              }}
+              onSaveView={setRangeView}
             />
           </section>
 
