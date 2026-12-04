@@ -9,11 +9,18 @@ export interface BirdImage {
   blob: Blob
 }
 
+export interface AlternativeName {
+  name: string
+  etymology: string
+}
+
 export interface BirdCard {
   id: string
   latinName: string
+  latinEtymology: string
   russianName: string
-  alternativeNames: string[]
+  russianEtymology: string
+  alternativeNames: AlternativeName[]
   images: BirdImage[]
   rangeRegionIds: string[]
   rangeDescription: string
@@ -25,8 +32,10 @@ export interface BirdCard {
 export interface BirdDraft {
   id: string
   latinName: string
+  latinEtymology: string
   russianName: string
-  alternativeNames: string[]
+  russianEtymology: string
+  alternativeNames: AlternativeName[]
   images: BirdImage[]
   rangeRegionIds: string[]
   rangeDescription: string
@@ -37,8 +46,10 @@ export interface BirdDraft {
 export interface BirdSummary {
   id: string
   latinName: string
+  latinEtymology: string
   russianName: string
-  alternativeNames: string[]
+  russianEtymology: string
+  alternativeNames: AlternativeName[]
   rangeRegionIds: string[]
   rangeView: RangeView | null
   createdAt: number

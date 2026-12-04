@@ -45,6 +45,7 @@ export default function BirdViewPage() {
   const range = useMemo(() => regionsByIds(bird?.rangeRegionIds ?? []), [bird])
   const title = bird ? birdTitle(bird) : 'Карточка'
   const namedInRussian = Boolean(bird?.russianName.trim())
+  const titleEtymology = bird ? (namedInRussian ? bird.russianEtymology : bird.latinEtymology) : ''
 
   return (
     <PageFrame title={bird ? title : 'Карточка'}>
@@ -62,12 +63,19 @@ export default function BirdViewPage() {
             <div>
               <p className="eyebrow">Карточка</p>
               <h1 className={namedInRussian ? undefined : 'latin'}>{title}</h1>
+              {titleEtymology && <p className="etymology">{titleEtymology}</p>}
               {namedInRussian && <p className="latin lede">{bird.latinName}</p>}
+              {namedInRussian && bird.latinEtymology && <p className="etymology">{bird.latinEtymology}</p>}
               {bird.alternativeNames.length > 0 && (
-                <p className="alt-names">
-                  <span>Другие названия: </span>
-                  {bird.alternativeNames.join(', ')}
-                </p>
+                <div className="alt-names">
+                  <p>Другие названия</p>
+                  {bird.alternativeNames.map((item, index) => (
+                    <p className="alt-entry" key={`${index}-${item.name}`}>
+                      {item.name}
+                      {item.etymology && <span className="etymology">{item.etymology}</span>}
+                    </p>
+                  ))}
+                </div>
               )}
             </div>
             <Link className="primary-btn" to={`/birds/${bird.id}/edit`}>
@@ -105,7 +113,11 @@ export default function BirdViewPage() {
           <section className="block">
             <h2>Ареал</h2>
             {bird.rangeDescription ? (
-              <p className="range-text">{bird.rangeDescription}</p>
+              <div className="range-text">
+                {bird.rangeDescription.split(/\r?\n/).map((paragraph, index) => (
+                  <p key={index}>{paragraph || '\u00a0'}</p>
+                ))}
+              </div>
             ) : (
               <p className="empty-note">Текстового описания нет.</p>
             )}

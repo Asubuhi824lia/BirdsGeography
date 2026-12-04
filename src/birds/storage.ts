@@ -1,4 +1,4 @@
-import type { BirdCard, BirdDraft, BirdImage, BirdSummary, RangeView } from './types'
+import type { AlternativeName, BirdCard, BirdDraft, BirdImage, BirdSummary, RangeView } from './types'
 
 interface StoredImage {
   id: string
@@ -8,8 +8,10 @@ interface StoredImage {
 interface StoredBird {
   id: string
   latinName: string
+  latinEtymology?: string
   russianName: string
-  alternativeNames: string[]
+  russianEtymology?: string
+  alternativeNames: unknown[]
   images: StoredImage[]
   rangeRegionIds: string[]
   rangeDescription: string
@@ -62,7 +64,9 @@ export async function saveBird(draft: BirdDraft): Promise<void> {
   const record: StoredBird = {
     id: draft.id,
     latinName: draft.latinName,
+    latinEtymology: draft.latinEtymology,
     russianName: draft.russianName,
+    russianEtymology: draft.russianEtymology,
     alternativeNames: draft.alternativeNames,
     images: await Promise.all(
       draft.images.map(async (image) => ({ id: image.id, dataUrl: await blobToDataUrl(image.blob) })),
@@ -137,8 +141,13 @@ async function toCard(bird: StoredBird): Promise<BirdCard> {
   return {
     id: bird.id,
     latinName: bird.latinName,
+    latinEtymology: readText(bird.latinEtymology),
     russianName: bird.russianName,
-    alternativeNames: bird.alternativeNames.filter((name) => typeof name === 'string'),
+    russianEtymology: readText(bird.russianEtymology),
+    alternativeNames: bird.alternativeNames.flatMap((item) => {
+      const name = readAlternative(item)
+      return name ? [name] : []
+    }),
     images,
     rangeRegionIds: bird.rangeRegionIds.filter((id) => typeof id === 'string'),
     rangeDescription: bird.rangeDescription,
@@ -146,6 +155,23 @@ async function toCard(bird: StoredBird): Promise<BirdCard> {
     createdAt: bird.createdAt,
     updatedAt: bird.updatedAt,
   }
+}
+
+function readText(value: unknown) {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function readAlternative(value: unknown): AlternativeName | null {
+  if (typeof value === 'string') {
+    const name = value.trim()
+    return name ? { name, etymology: '' } : null
+  }
+  if (!value || typeof value !== 'object') return null
+  const item = value as { name?: unknown; etymology?: unknown }
+  if (typeof item.name !== 'string') return null
+  const name = item.name.trim()
+  if (!name) return null
+  return { name, etymology: readText(item.etymology) }
 }
 
 function readRangeView(value: unknown): RangeView | null {
@@ -160,7 +186,9 @@ function toSummary(bird: BirdCard): BirdSummary {
   return {
     id: bird.id,
     latinName: bird.latinName,
+    latinEtymology: bird.latinEtymology,
     russianName: bird.russianName,
+    russianEtymology: bird.russianEtymology,
     alternativeNames: bird.alternativeNames,
     rangeRegionIds: bird.rangeRegionIds,
     rangeView: bird.rangeView,

@@ -783,8 +783,32 @@ h1 {
 }
 
 .alt-names {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   color: var(--muted);
+}
+
+.alt-names p { margin: 0; }
+
+.alt-entry {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.etymology {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.alt-entry .etymology {
+  display: block;
+  margin-top: 1px;
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
 .primary-btn,
@@ -863,10 +887,40 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
+}
+
+.field.name-pair,
+.alt-row {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--sunken);
+}
+
+.field:has(> .alt-row) { gap: 10px; }
+
+.field.name-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 6px;
+  align-items: start;
+}
+
+.name-pair .name-field { grid-column: 1; grid-row: 1; }
+
+.name-pair .etymology-field { grid-column: 2; grid-row: 1; }
+
+.name-pair .stress-editor {
+  grid-column: 1;
+  grid-row: 2;
+  margin-top: 0;
 }
 
 .field input,
-.field textarea {
+.field textarea,
+.paragraph-field {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -877,6 +931,17 @@ h1 {
 
 .field textarea { resize: vertical; }
 
+.paragraph-field {
+  min-height: 7.2em;
+  cursor: text;
+  white-space: normal;
+}
+
+.paragraph-field:empty::before {
+  content: attr(data-placeholder);
+  color: #8d9692;
+}
+
 .field-error {
   margin: 8px 0 0;
   color: var(--country);
@@ -885,15 +950,48 @@ h1 {
 }
 
 .alt-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: start;
 }
 
-.alt-row input { flex: 1 1 180px; }
+.alt-row .alt-name { grid-column: 1; grid-row: 1; }
 
-.alt-row .stress-editor,
-.field .stress-editor { flex: 1 1 100%; }
+.alt-row .etymology-input { grid-column: 2; grid-row: 1; }
+
+.alt-row .alt-remove { grid-column: 3; grid-row: 1; }
+
+.alt-row .stress-editor {
+  grid-column: 1;
+  grid-row: 2;
+  margin-top: 0;
+}
+
+@media (max-width: 640px) {
+  .field.name-pair,
+  .alt-row { grid-template-columns: minmax(0, 1fr) auto; }
+
+  .name-pair .name-field,
+  .name-pair .etymology-field,
+  .name-pair .stress-editor { grid-column: 1; }
+
+  .name-pair .etymology-field { grid-row: 2; }
+
+  .name-pair .stress-editor { grid-row: 2; }
+
+  .name-pair:has(.stress-editor) .etymology-field { grid-row: 3; }
+
+  .alt-row .alt-name { grid-column: 1; grid-row: 1; }
+
+  .alt-row .alt-remove { grid-column: 2; grid-row: 1; }
+
+  .alt-row .etymology-input { grid-column: 1 / -1; grid-row: 2; }
+
+  .alt-row .stress-editor { grid-column: 1 / -1; grid-row: 2; }
+
+  .alt-row:has(.stress-editor) .etymology-input { grid-row: 3; }
+}
 
 .stress-editor { margin-top: 6px; }
 
@@ -945,10 +1043,10 @@ h1 {
 }
 
 .bird-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
-  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 18px;
   background: #fff;
@@ -956,13 +1054,17 @@ h1 {
   text-decoration: none;
 }
 
-.bird-card:hover { border-color: #cfc6b8; }
+.bird-card:hover {
+  z-index: 2;
+  border-color: #cfc6b8;
+}
 
 .bird-card-media {
   position: relative;
   display: block;
   overflow: hidden;
   aspect-ratio: 8 / 3;
+  border-radius: 17px 17px 0 0;
   background: var(--field);
 }
 
@@ -1090,6 +1192,43 @@ h1 {
   font-size: 15px;
 }
 
+.name-with-note { position: relative; }
+
+.has-etymology {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: rgba(28, 40, 36, 0.38);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+  cursor: help;
+}
+
+.etymology-tip {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 4;
+  display: none;
+  width: max-content;
+  max-width: 220px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #f6f3ec;
+  box-shadow: 0 10px 24px rgba(28, 40, 36, 0.2);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-decoration: none;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.name-with-note:hover .etymology-tip { display: block; }
+
 .gallery-drop {
   display: flex;
   flex-direction: column;
@@ -1173,8 +1312,18 @@ h1 {
 
 .range-text {
   margin: 0 0 12px;
-  white-space: pre-wrap;
 }
+
+.range-text p,
+.paragraph-field p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.range-text p + p,
+.paragraph-field p + p,
+.paragraph-field > div + div { margin-top: 0.9em; }
 
 .range-tags {
   max-height: none;

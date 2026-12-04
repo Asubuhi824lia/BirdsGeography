@@ -4,6 +4,7 @@ import { clearLocalCards, loadBirdList, localCardsJson } from '../birds/storage'
 import { birdTitle } from '../birds/types'
 import type { BirdSummary } from '../birds/types'
 import { CardPreview } from '../components/CardPreview'
+import { NameNote } from '../components/NameNote'
 import { PageFrame } from '../components/PageFrame'
 
 function addedOn(timestamp: number) {
@@ -116,13 +117,22 @@ export default function BirdListPage() {
                 <Link className="bird-card" to={`/birds/${bird.id}`}>
                   <CardPreview images={bird.images} regionIds={bird.rangeRegionIds} view={bird.rangeView} />
                   <span className="bird-card-body">
-                    <span className={namedInRussian ? 'bird-card-title' : 'bird-card-title latin'}>{title}</span>
+                    <NameNote
+                      className={namedInRussian ? 'bird-card-title' : 'bird-card-title latin'}
+                      name={title}
+                      etymology={namedInRussian ? bird.russianEtymology : bird.latinEtymology}
+                    />
                     {bird.alternativeNames.length > 0 && (
-                      <span className="bird-card-alts" title="Альтернативные названия">
-                        {bird.alternativeNames.join(', ')}
+                      <span className="bird-card-alts">
+                        {bird.alternativeNames.map((item, index) => (
+                          <span key={`${index}-${item.name}`}>
+                            {index > 0 && ', '}
+                            <NameNote name={item.name} etymology={item.etymology} title="Альтернативные названия" />
+                          </span>
+                        ))}
                       </span>
                     )}
-                    {namedInRussian && <span className="latin">{bird.latinName}</span>}
+                    {namedInRussian && <NameNote className="latin" name={bird.latinName} etymology={bird.latinEtymology} />}
                     <span className="bird-card-date">Добавлена {addedOn(bird.createdAt)}</span>
                   </span>
                 </Link>
