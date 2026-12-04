@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { loadBirdList } from '../birds/storage'
-import { loadSets, saveSet, speciesColor, speciesCountLabel } from '../birds/sets'
+import { deleteSet, loadSets, saveSet, speciesColor, speciesCountLabel } from '../birds/sets'
 import type { BirdSummary } from '../birds/types'
 import { BirdNames } from '../components/BirdNames'
 import { BirdPhoto } from '../components/BirdPhoto'
@@ -127,6 +127,14 @@ export default function SetEditPage() {
     }
   }
 
+  function removeSet() {
+    if (!id) return
+    const name = theme.trim()
+    if (!window.confirm(name ? `Удалить подборку «${name}»?` : 'Удалить эту подборку?')) return
+    deleteSet(id)
+    navigate('/')
+  }
+
   const tabs = useMemo(() => orderTabs(birds), [birds])
   const activeTab = tabs.find((tab) => tab.key === chosenTab) ?? tabs[0]
   const title = id ? 'Изменение подборки' : 'Новая подборка'
@@ -159,12 +167,21 @@ export default function SetEditPage() {
       </div>
       {!ready && !error && <p className="empty-note">Открываю карточки…</p>}
       {ready && birds.length === 0 && (
-        <p className="empty-note">
-          Сначала добавьте карточки птиц.{' '}
-          <Link className="text-link" to="/birds/new">
-            Новая карточка
-          </Link>
-        </p>
+        <>
+          <p className="empty-note">
+            Сначала добавьте карточки птиц.{' '}
+            <Link className="text-link" to="/birds/new">
+              Новая карточка
+            </Link>
+          </p>
+          {id && (
+            <div className="form-actions">
+              <button type="button" className="danger-btn" onClick={removeSet}>
+                Удалить подборку
+              </button>
+            </div>
+          )}
+        </>
       )}
       {ready && birds.length > 0 && (
         <form id="set-form" className="bird-form" onSubmit={(event) => void onSubmit(event)}>
@@ -238,6 +255,11 @@ export default function SetEditPage() {
               Сохранить
             </button>
             <span className="set-card-meta">{speciesCountLabel(birdIds.length)}</span>
+            {id && (
+              <button type="button" className="danger-btn" onClick={removeSet}>
+                Удалить подборку
+              </button>
+            )}
           </div>
         </form>
       )}

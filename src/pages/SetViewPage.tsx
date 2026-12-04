@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { regionsByIds } from '../data/catalog'
 import { loadBirdList } from '../birds/storage'
-import { deleteSet, loadSets, membersOf, speciesCountLabel } from '../birds/sets'
+import { loadSets, membersOf, speciesCountLabel } from '../birds/sets'
 import type { BirdSet, SetMember } from '../birds/sets'
 import type { BirdSummary } from '../birds/types'
 import { BirdNames } from '../components/BirdNames'
@@ -87,7 +87,6 @@ function SpeciesRow({
 
 export default function SetViewPage() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const [birds, setBirds] = useState<BirdSummary[]>([])
   const [set, setSet] = useState<BirdSet | null>(null)
   const [ready, setReady] = useState(false)
@@ -157,12 +156,6 @@ export default function SetViewPage() {
     setPinned((current) => (current === speciesId ? null : speciesId))
   }, [])
 
-  function remove() {
-    if (!set || !window.confirm(`Удалить подборку «${set.theme}»?`)) return
-    deleteSet(set.id)
-    navigate('/')
-  }
-
   if (!ready) {
     return (
       <PageFrame title="Подборка">
@@ -196,9 +189,6 @@ export default function SetViewPage() {
               <Link className="text-link" to={`/sets/${set.id}/edit`}>
                 Изменить
               </Link>
-              <button type="button" className="text-link" onClick={remove}>
-                Удалить
-              </button>
             </span>
           </div>
           <h1>{set.theme}</h1>

@@ -59,7 +59,7 @@ export default function BirdViewPage() {
       {ready && !message && !bird && <p className="empty-note">Такой карточки нет.</p>}
       {bird && (
         <>
-          <div className="sheet-head">
+          <div className="sheet-head is-top">
             <div>
               <p className="eyebrow">Карточка</p>
               {(bird.orderRussian || bird.orderLatin) && (

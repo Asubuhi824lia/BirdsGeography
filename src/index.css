@@ -86,13 +86,6 @@ button { cursor: pointer; }
   gap: 12px;
 }
 
-button.text-link {
-  border: 0;
-  padding: 0;
-  background: none;
-  color: var(--country);
-}
-
 .panel-embedded h2 {
   margin: 0;
   font-family: var(--serif);
@@ -782,6 +775,8 @@ h1 {
   gap: 16px;
   margin-bottom: 22px;
 }
+
+.sheet-head.is-top { align-items: flex-start; }
 
 .sheet-actions {
   display: flex;
@@ -1641,6 +1636,7 @@ h1 {
 
 @media (max-width: 800px) {
   .sheet-head { align-items: stretch; flex-direction: column; }
+  .sheet-head.is-top { align-items: flex-start; flex-direction: row; }
 
   .range-editor {
     height: auto;
