@@ -17,22 +17,30 @@ function SetCard({ set, birds }: { set: BirdSet; birds: BirdSummary[] }) {
     () => members.map((member) => ({ regionIds: member.bird.rangeRegionIds, color: member.color })),
     [members],
   )
+  const openSet = `/sets/${set.id}`
   return (
     <li>
       <article className="set-card">
-        <Link className="set-card-main" to={`/sets/${set.id}`}>
-          <span className="set-card-map">
+        <span className="set-card-map">
+          <Link className="set-card-map-link" to={openSet} aria-label={set.theme}>
             <RangeThumb regionIds={[]} view={null} layers={layers} crop="meet" />
-          </span>
-          <span className="set-card-body">
-            <span className="set-card-theme">{set.theme}</span>
-            <span className="set-card-meta">
-              Создана {createdOn(set.createdAt)} · {speciesCountLabel(members.length)}
+          </Link>
+          {members.length > 0 && (
+            <span className="set-card-shade">
+              <Link className="set-card-match" to={`/sets/${set.id}/match`}>
+                Сопоставить
+              </Link>
             </span>
+          )}
+        </span>
+        <Link className="set-card-body" to={openSet}>
+          <span className="set-card-theme">{set.theme}</span>
+          <span className="set-card-meta">
+            Создана {createdOn(set.createdAt)} · {speciesCountLabel(members.length)}
           </span>
         </Link>
         {members.length > 0 && (
-          <Link className="text-link set-card-match" to={`/sets/${set.id}/match`}>
+          <Link className="text-link set-card-match-foot" to={`/sets/${set.id}/match`}>
             Сопоставить
           </Link>
         )}

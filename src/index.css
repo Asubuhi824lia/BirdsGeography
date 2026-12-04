@@ -1712,25 +1712,56 @@ h1 {
 
 .set-card:hover { border-color: #cfc6b8; }
 
-.set-card-main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+.set-card-map {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  background: var(--field);
+}
+
+.set-card-map-link {
+  display: block;
+  height: 100%;
   color: inherit;
   text-decoration: none;
 }
 
-.set-card-match {
-  align-self: flex-start;
-  margin: 0 14px 14px;
+.set-card-shade {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  padding: 12px 14px;
+  background: rgba(28, 40, 36, 0.46);
+  opacity: 0;
+  pointer-events: none;
 }
 
-.set-card:has(.set-card-match) .set-card-body { padding-bottom: 8px; }
+.set-card-map:hover .set-card-shade,
+.set-card-map:focus-within .set-card-shade {
+  opacity: 1;
+  pointer-events: auto;
+}
 
-.set-card-map {
-  display: block;
-  aspect-ratio: 4 / 3;
-  background: var(--ocean);
+.set-card-match {
+  border-radius: 12px;
+  padding: 8px 14px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+  box-shadow: 0 1px 3px rgba(28, 40, 36, 0.22);
+}
+
+.set-card-match:hover { background: var(--panel); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .set-card-shade { transition: opacity 160ms ease; }
 }
 
 .set-card-map .range-thumb {
@@ -1741,9 +1772,19 @@ h1 {
 
 .set-card-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 4px;
   padding: 12px 14px 14px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.set-card:has(.set-card-match-foot) .set-card-body { padding-bottom: 8px; }
+
+.set-card-match-foot {
+  align-self: flex-start;
+  margin: 0 14px 14px;
 }
 
 .set-card-theme {
