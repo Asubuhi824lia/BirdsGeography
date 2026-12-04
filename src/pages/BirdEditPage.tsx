@@ -361,29 +361,32 @@ export default function BirdEditPage() {
               <span>Галерея</span>
               <GalleryField items={images} onChange={setImages} />
             </div>
+          </form>
+
+          <section className="block">
+            <h2>Ареал</h2>
             <ParagraphField
-              label="Исходное описание ареала"
+              label="Исходное описание"
               value={rangeDescription}
               onChange={setRangeDescription}
               placeholder="Как ареал описан в источнике"
             />
-          </form>
-
-          <section className="block" ref={rangeRef}>
-            <h2 className="is-required">Ареал на карте</h2>
-            <p className="lede">Нужен хотя бы один регион. Отметки относятся только к этой карточке и не меняют карту атласа.</p>
-            <RangeEditor
-              invalid={attempted && rangeRegionIds.length === 0}
-              selectedIds={rangeRegionIds}
-              savedView={rangeView}
-              onToggle={toggleRegion}
-              onClear={() => {
-                setRangeRegionIds([])
-                setRangeView(null)
-              }}
-              onSaveView={setRangeView}
-              recallFrame
-            />
+            <div ref={rangeRef}>
+              <h3 className="is-required">Ареал на карте</h3>
+              <p className="lede">Нужен хотя бы один регион. Отметки относятся только к этой карточке и не меняют карту атласа.</p>
+              <RangeEditor
+                invalid={attempted && rangeRegionIds.length === 0}
+                selectedIds={rangeRegionIds}
+                savedView={rangeView}
+                onToggle={toggleRegion}
+                onClear={() => {
+                  setRangeRegionIds([])
+                  setRangeView(null)
+                }}
+                onSaveView={setRangeView}
+                recallFrame
+              />
+            </div>
           </section>
 
           {error && <p className="field-error">{error}</p>}
