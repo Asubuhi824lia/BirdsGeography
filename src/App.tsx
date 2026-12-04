@@ -1,44 +1,19 @@
-import { useMemo, useState } from 'react'
-import { RegionPanel } from './components/RegionPanel'
-import { WorldMap } from './components/WorldMap'
-import { CONTINENTS } from './data/continents'
-import { PLACES } from './data/places'
-import { countryRegions } from './data/world'
-import type { Region } from './kinds'
-
-const catalog = new Map<string, Region>(
-  [...CONTINENTS, ...countryRegions, ...PLACES].map((region) => [region.id, region]),
-)
+import { BrowserRouter, Route, Routes } from 'react-router'
+import AtlasPage from './pages/AtlasPage'
+import BirdEditPage from './pages/BirdEditPage'
+import BirdListPage from './pages/BirdListPage'
+import BirdViewPage from './pages/BirdViewPage'
 
 export default function App() {
-  const [selectedIds, setSelectedIds] = useState<string[]>([])
-
-  const selected = useMemo(
-    () =>
-      selectedIds.flatMap((id) => {
-        const region = catalog.get(id)
-        return region ? [region] : []
-      }),
-    [selectedIds],
-  )
-
-  function toggle(id: string) {
-    setSelectedIds((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    )
-  }
-
   return (
-    <main className="app">
-      <RegionPanel
-        continents={CONTINENTS}
-        countries={countryRegions}
-        places={PLACES}
-        selectedIds={selectedIds}
-        onToggle={toggle}
-        onClear={() => setSelectedIds([])}
-      />
-      <WorldMap selected={selected} />
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<AtlasPage />} />
+        <Route path="/birds" element={<BirdListPage />} />
+        <Route path="/birds/new" element={<BirdEditPage />} />
+        <Route path="/birds/:id" element={<BirdViewPage />} />
+        <Route path="/birds/:id/edit" element={<BirdEditPage />} />
+      </Routes>
+    </BrowserRouter>
   )
 }

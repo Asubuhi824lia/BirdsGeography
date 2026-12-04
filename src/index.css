@@ -70,6 +70,25 @@ button { cursor: pointer; }
 
 .panel-head { padding: 0 4px; }
 
+.panel-nav {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.panel-nav .eyebrow { margin: 0; }
+
+.panel-embedded h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
 .eyebrow {
   margin: 0 0 4px;
   font-size: 12px;
@@ -561,18 +580,18 @@ h1 {
       "map";
   }
 
-  .panel {
+  .app .panel {
     border-left: 0;
     gap: 10px;
     padding: 14px 14px 0;
     min-height: 0;
   }
 
-  h1 { font-size: 1.65rem; }
+  .app h1 { font-size: 1.65rem; }
 
-  .lede { margin-top: 4px; }
+  .app .lede { margin-top: 4px; }
 
-  .map-frame {
+  .app .map-frame {
     align-self: stretch;
     width: auto;
     max-height: none;
@@ -581,25 +600,25 @@ h1 {
     border-top: 1px solid var(--line);
   }
 
-  .map-hint { display: none; }
+  .app .map-hint { display: none; }
 
-  .legend {
+  .app .legend {
     left: 10px;
     bottom: 10px;
   }
 
-  .map-controls {
+  .app .map-controls {
     right: 10px;
     bottom: 10px;
     flex-direction: row;
   }
 
-  .map-controls button {
+  .app .map-controls button {
     width: 36px;
     height: 36px;
   }
 
-  .map-controls button + button {
+  .app .map-controls button + button {
     border-top: 0;
     border-left: 1px solid var(--line);
   }
@@ -612,15 +631,398 @@ h1 {
 }
 
 @media (max-height: 619px) {
-  .eyebrow,
-  .lede { display: none; }
+  .app .eyebrow,
+  .app .lede { display: none; }
 
-  .panel {
+  .app .panel {
     gap: 8px;
     padding-top: 12px;
   }
 
-  h1 { font-size: 1.4rem; }
+  .app h1 { font-size: 1.4rem; }
 
-  .map-hint { display: none; }
+  .app .map-hint { display: none; }
+}
+
+.page {
+  height: 100vh;
+  height: 100dvh;
+  overflow: auto;
+  background: var(--panel);
+}
+
+.page-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 18px;
+  padding: 14px 22px;
+  background: rgba(251, 247, 241, 0.92);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+}
+
+.text-link {
+  color: var(--continent);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.text-link:hover,
+.text-link.is-active { text-decoration: underline; }
+
+.sheet {
+  width: min(1120px, calc(100% - 36px));
+  margin: 22px auto 56px;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.back-line { margin: 0 0 12px; }
+
+.latin {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 600;
+}
+
+.alt-names {
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+
+.primary-btn,
+.ghost-btn,
+.danger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-weight: 700;
+  text-decoration: none;
+  line-height: 1.2;
+}
+
+.primary-btn {
+  border: 0;
+  background: var(--ink);
+  color: #f6f3ec;
+}
+
+.primary-btn:hover { background: #2c3d37; }
+
+.primary-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ghost-btn {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+}
+
+.ghost-btn:hover { background: var(--sunken); }
+
+.danger-btn {
+  border: 0;
+  background: none;
+  color: var(--country);
+  margin-left: auto;
+}
+
+.danger-btn:hover { text-decoration: underline; }
+
+.bird-form,
+.block { margin-top: 8px; }
+
+.block h2,
+.bird-form + .block h2 {
+  margin: 22px 0 8px;
+  font-family: var(--serif);
+  font-size: 1.45rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 16px;
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.field > span,
+.field legend {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #fff;
+  font: inherit;
+}
+
+.field textarea { resize: vertical; }
+
+.field-error {
+  margin: 8px 0 0;
+  color: var(--country);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.alt-row {
+  display: flex;
+  gap: 8px;
+}
+
+.alt-row input { flex: 1; }
+
+.empty-note {
+  margin: 8px 0;
+  color: var(--muted);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bird-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  color: inherit;
+  text-decoration: none;
+}
+
+.bird-card:hover { border-color: #cfc6b8; }
+
+.bird-card img,
+.cover-empty {
+  aspect-ratio: 4 / 3;
+  background: var(--sunken);
+}
+
+.bird-card img {
+  width: 100%;
+  object-fit: cover;
+}
+
+.cover-empty {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.bird-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px 14px;
+}
+
+.bird-card-title {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.bird-card-title.latin { font-style: italic; }
+
+.bird-card .latin {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.gallery-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border: 1.5px dashed #cfc6b8;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.gallery-drop.is-over {
+  border-color: var(--continent);
+  background: var(--continent-soft);
+}
+
+.gallery-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.gallery-grid,
+.viewer-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-item { position: relative; }
+
+.gallery-item img,
+.viewer-thumbs img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--sunken);
+}
+
+.thumb-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(251, 247, 241, 0.94);
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.viewer img {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  object-fit: contain;
+  border-radius: 16px;
+  background: var(--sunken);
+}
+
+.viewer-thumbs { margin-top: 10px; }
+
+.viewer-thumbs button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: none;
+}
+
+.viewer-thumbs button.is-active { border-color: var(--ink); }
+
+.range-text {
+  margin: 0 0 12px;
+  white-space: pre-wrap;
+}
+
+.range-tags {
+  max-height: none;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-static { padding: 4px 10px; }
+
+.range-editor {
+  height: min(640px, 72vh);
+  min-height: 420px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+  grid-template-areas: "map panel";
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--field);
+}
+
+.range-view {
+  height: min(460px, 58vh);
+  min-height: 260px;
+  display: grid;
+  grid-template-areas: "map";
+  grid-template-rows: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--field);
+}
+
+.range-editor .map-frame,
+.range-view .map-frame {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  max-height: none;
+  align-self: stretch;
+}
+
+.range-editor .panel {
+  height: 100%;
+  min-height: 0;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+@media (max-width: 800px) {
+  .sheet-head { align-items: stretch; flex-direction: column; }
+
+  .range-editor {
+    height: auto;
+    min-height: 0;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(240px, 46vh) 380px;
+    grid-template-areas:
+      "map"
+      "panel";
+  }
+
+  .range-editor .panel {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .danger-btn { margin-left: 0; }
 }

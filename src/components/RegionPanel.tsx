@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { SECTION_TITLE } from '../kinds'
+import type { ReactNode } from 'react'
 import type { PlaceRegion, PoliticalRegion, Region, RegionKind } from '../kinds'
 
 interface RegionPanelProps {
@@ -9,6 +10,8 @@ interface RegionPanelProps {
   selectedIds: string[]
   onToggle: (id: string) => void
   onClear: () => void
+  variant?: 'atlas' | 'embedded'
+  headerExtra?: ReactNode
 }
 
 function normalize(value: string) {
@@ -26,6 +29,8 @@ export function RegionPanel({
   selectedIds,
   onToggle,
   onClear,
+  variant = 'atlas',
+  headerExtra,
 }: RegionPanelProps) {
   const [query, setQuery] = useState('')
   const [collapsed, setCollapsed] = useState<Record<RegionKind, boolean>>({
@@ -68,13 +73,26 @@ export function RegionPanel({
   const visibleCount = groups.reduce((sum, group) => sum + group.visible.length, 0)
 
   return (
-    <aside className="panel">
+    <aside className={variant === 'embedded' ? 'panel panel-embedded' : 'panel'}>
       <header className="panel-head">
-        <p className="eyebrow">Атлас</p>
-        <h1>География мира</h1>
-        <p className="lede">
-          Отметьте регионы в списке — они закрасятся на карте. Тип виден по цвету заливки.
-        </p>
+        {variant === 'embedded' ? (
+          <>
+            <p className="eyebrow">Ареал</p>
+            <h2>Где встречается</h2>
+            <p className="lede">Отметьте регионы этой карточки. Контуры мест схематичные.</p>
+          </>
+        ) : (
+          <>
+            <div className="panel-nav">
+              <p className="eyebrow">Атлас</p>
+              {headerExtra}
+            </div>
+            <h1>География мира</h1>
+            <p className="lede">
+              Отметьте регионы в списке — они закрасятся на карте. Тип виден по цвету заливки.
+            </p>
+          </>
+        )}
       </header>
 
       <div className="tag-cloud">

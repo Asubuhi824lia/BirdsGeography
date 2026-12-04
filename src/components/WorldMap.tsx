@@ -300,14 +300,16 @@ export function WorldMap({ selected }: { selected: Region[] }) {
     clearTip()
   }, [clearTip])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const frame = frameRef.current
     if (!frame) return
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return
-      const { width, height } = entry.contentRect
-      setSize({ width: Math.round(width), height: Math.round(height) })
-    })
+    const measure = () => {
+      const width = Math.round(frame.clientWidth)
+      const height = Math.round(frame.clientHeight)
+      setSize((current) => (current.width === width && current.height === height ? current : { width, height }))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
     observer.observe(frame)
     return () => observer.disconnect()
   }, [])
