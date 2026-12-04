@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { isCyrillicText, isLatinText, scriptState } from '../birds/script'
 import { deleteBird, getBird, saveBird } from '../birds/storage'
 import type { AlternativeName, RangeView } from '../birds/types'
 import { GalleryField } from '../components/GalleryField'
@@ -81,6 +82,26 @@ export default function BirdEditPage() {
       setError('Укажите латинское название.')
       return
     }
+    if (!isLatinText(latinName)) {
+      setError('Латинское название можно записать только латиницей.')
+      return
+    }
+    if (russianName.trim() && !isCyrillicText(russianName)) {
+      setError('Русское название можно записать только кириллицей.')
+      return
+    }
+    if (orderLatin.trim() && !isLatinText(orderLatin)) {
+      setError('Латинское название отряда можно записать только латиницей.')
+      return
+    }
+    if (orderRussian.trim() && !isCyrillicText(orderRussian)) {
+      setError('Русское название отряда можно записать только кириллицей.')
+      return
+    }
+    if (alternatives.some((item) => item.name.trim() && !isCyrillicText(item.name))) {
+      setError('Альтернативное название можно записать только кириллицей.')
+      return
+    }
     if (rangeRegionIds.length === 0) {
       setError('Укажите ареал на карте.')
       return
@@ -145,20 +166,22 @@ export default function BirdEditPage() {
           <form id="bird-form" className="bird-form" onSubmit={(event) => void onSubmit(event)}>
             <div className="field name-pair">
               <label className="name-field">
-                <span>Латинское название</span>
+                <span className="is-required">Латинское название</span>
                 <input
                   value={latinName}
                   onChange={(event) => setLatinName(event.target.value)}
                   required
+                  aria-required="true"
                   autoComplete="off"
-                  className="latin"
+                  className={`latin ${scriptState(latinName, 'latin')}`.trim()}
                   placeholder="Turdus merula"
-                  aria-invalid={error === 'Укажите латинское название.' || undefined}
+                  aria-invalid={scriptState(latinName, 'latin') === 'is-invalid' || undefined}
                 />
               </label>
-              <label className="etymology-field">
+              <label className="etymology-field is-secondary">
                 <span>Этимология</span>
                 <input
+                  className="is-secondary"
                   value={latinEtymology}
                   onChange={(event) => setLatinEtymology(event.target.value)}
                   autoComplete="off"
@@ -170,16 +193,19 @@ export default function BirdEditPage() {
               <label className="name-field">
                 <span>Основное русское название</span>
                 <input
+                  className={scriptState(russianName, 'cyrillic')}
                   value={russianName}
                   onChange={(event) => setRussianName(event.target.value)}
                   autoComplete="off"
                   placeholder="Чёрный дрозд"
+                  aria-invalid={scriptState(russianName, 'cyrillic') === 'is-invalid' || undefined}
                 />
               </label>
               <StressMarks value={russianName} onChange={setRussianName} hint />
-              <label className="etymology-field">
+              <label className="etymology-field is-secondary">
                 <span>Этимология</span>
                 <input
+                  className="is-secondary"
                   value={russianEtymology}
                   onChange={(event) => setRussianEtymology(event.target.value)}
                   autoComplete="off"
@@ -195,17 +221,20 @@ export default function BirdEditPage() {
                   value={orderLatin}
                   onChange={(event) => setOrderLatin(event.target.value)}
                   autoComplete="off"
-                  className="latin"
+                  className={`latin ${scriptState(orderLatin, 'latin')}`.trim()}
                   placeholder="Passeriformes"
+                  aria-invalid={scriptState(orderLatin, 'latin') === 'is-invalid' || undefined}
                 />
               </label>
               <label className="etymology-field">
                 <span>Название на русском</span>
                 <input
+                  className={scriptState(orderRussian, 'cyrillic')}
                   value={orderRussian}
                   onChange={(event) => setOrderRussian(event.target.value)}
                   autoComplete="off"
                   placeholder="Воробьинообразные"
+                  aria-invalid={scriptState(orderRussian, 'cyrillic') === 'is-invalid' || undefined}
                 />
               </label>
             </div>
@@ -214,9 +243,10 @@ export default function BirdEditPage() {
               {alternatives.map((item, index) => (
                 <div className="alt-row" key={index}>
                   <input
-                    className="alt-name"
+                    className={`alt-name ${scriptState(item.name, 'cyrillic')}`.trim()}
                     value={item.name}
                     aria-label={`Альтернативное название ${index + 1}`}
+                    aria-invalid={scriptState(item.name, 'cyrillic') === 'is-invalid' || undefined}
                     autoComplete="off"
                     onChange={(event) =>
                       setAlternatives((current) =>
@@ -242,7 +272,7 @@ export default function BirdEditPage() {
                     }
                   />
                   <input
-                    className="etymology-input"
+                    className="etymology-input is-secondary"
                     value={item.etymology}
                     aria-label={`Этимология альтернативного названия ${index + 1}`}
                     autoComplete="off"
@@ -278,7 +308,7 @@ export default function BirdEditPage() {
           </form>
 
           <section className="block">
-            <h2>Ареал на карте</h2>
+            <h2 className="is-required">Ареал на карте</h2>
             <p className="lede">Нужен хотя бы один регион. Отметки относятся только к этой карточке и не меняют карту атласа.</p>
             <RangeEditor
               selectedIds={rangeRegionIds}

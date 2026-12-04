@@ -22,7 +22,7 @@ export function RangeEditor({
   const selected = useMemo(() => regionsByIds(selectedIds), [selectedIds])
 
   return (
-    <div className="range-editor">
+    <div className={selectedIds.length > 0 ? 'range-editor is-valid' : 'range-editor'}>
       <RegionPanel
         variant="embedded"
         continents={CONTINENTS}

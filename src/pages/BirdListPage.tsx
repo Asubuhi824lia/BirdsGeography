@@ -133,7 +133,6 @@ export default function BirdListPage() {
   }, [])
 
   const grouped = useMemo(() => groupByOrder(cards), [cards])
-  const showOrderSections = grouped.sections.length > 1
 
   function toggleSection(key: string) {
     setClosed((current) => ({ ...current, [key]: !current[key] }))
@@ -202,25 +201,17 @@ export default function BirdListPage() {
               cards={grouped.unsorted}
             />
           )}
-          {showOrderSections &&
-            grouped.sections.map((section) => (
-              <OrderBlock
-                key={section.key}
-                title={section.russian || section.latin}
-                latin={section.russian ? section.latin : ''}
-                count={section.cards.length}
-                open={!closed[section.key]}
-                onToggle={() => toggleSection(section.key)}
-                cards={section.cards}
-              />
-            ))}
-          {!showOrderSections && grouped.sections.some((section) => section.cards.length > 0) && (
-            <ul className="card-grid">
-              {grouped.sections.flatMap((section) => section.cards).map((bird) => (
-                <CardTile key={bird.id} bird={bird} />
-              ))}
-            </ul>
-          )}
+          {grouped.sections.map((section) => (
+            <OrderBlock
+              key={section.key}
+              title={section.russian || section.latin}
+              latin={section.russian ? section.latin : ''}
+              count={section.cards.length}
+              open={!closed[section.key]}
+              onToggle={() => toggleSection(section.key)}
+              cards={section.cards}
+            />
+          ))}
         </div>
       )}
     </PageFrame>

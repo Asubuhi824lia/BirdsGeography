@@ -899,6 +899,46 @@ h1 {
   font-weight: 700;
 }
 
+.is-required::after {
+  content: "*";
+  margin-left: 0.28em;
+  color: var(--country);
+}
+
+.field input.is-valid,
+.range-editor.is-valid,
+.pick-list.is-required-box.is-valid {
+  border-color: var(--land);
+}
+
+.field input.is-invalid {
+  border-color: var(--country);
+}
+
+.field > label.is-secondary > span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.field input.is-secondary {
+  border-color: color-mix(in srgb, var(--continent) 34%, var(--line));
+  background: color-mix(in srgb, var(--continent-soft) 58%, #fff);
+  color: var(--ink);
+}
+
+.field input.is-secondary::placeholder {
+  color: color-mix(in srgb, var(--muted) 72%, #fff);
+}
+
+.field input.is-secondary:hover {
+  border-color: color-mix(in srgb, var(--continent) 58%, var(--line));
+}
+
+.field input.is-secondary:focus {
+  border-color: var(--continent);
+  background: #fff;
+}
+
 .field > label {
   display: flex;
   flex-direction: column;
@@ -1697,6 +1737,13 @@ h1 {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.pick-list.is-required-box {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
 }
 
 .pick-row {

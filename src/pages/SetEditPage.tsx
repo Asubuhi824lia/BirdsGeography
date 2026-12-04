@@ -123,18 +123,20 @@ export default function SetEditPage() {
       {ready && birds.length > 0 && (
         <form id="set-form" className="bird-form" onSubmit={(event) => void onSubmit(event)}>
           <label className="field">
-            <span>Тема</span>
+            <span className="is-required">Тема</span>
             <input
+              className={theme.trim() ? 'is-valid' : undefined}
               value={theme}
               onChange={(event) => setTheme(event.target.value)}
               placeholder="Птицы островов"
               autoFocus={!id}
+              aria-required="true"
             />
           </label>
           <div className="block">
-            <h2>Виды</h2>
-            <p className="lede">Отметьте карточки. Порядок выбора задаёт цвета ареалов на карте.</p>
-            <ul className="pick-list">
+            <h2 className="is-required">Виды</h2>
+            <p className="lede">Отметьте хотя бы одну карточку. Порядок выбора задаёт цвета ареалов на карте.</p>
+            <ul className={birdIds.length > 0 ? 'pick-list is-required-box is-valid' : 'pick-list is-required-box'}>
               {birds.map((bird) => {
                 const checked = birdIds.includes(bird.id)
                 const color = checked ? speciesColor(birdIds.indexOf(bird.id)) : undefined
