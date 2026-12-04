@@ -1,22 +1,47 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { listBirds } from '../birds/db'
+import { clearLocalCards, loadBirdList, localCardsJson } from '../birds/storage'
 import { birdTitle } from '../birds/types'
 import type { BirdSummary } from '../birds/types'
 import { PageFrame } from '../components/PageFrame'
 
+function addedOn(timestamp: number) {
+  return new Date(timestamp).toLocaleDateString('ru', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.position = 'fixed'
+    area.style.left = '-9999px'
+    document.body.append(area)
+    area.select()
+    const copied = document.execCommand('copy')
+    area.remove()
+    return copied
+  }
+}
+
 export default function BirdListPage() {
   const [cards, setCards] = useState<BirdSummary[]>([])
+  const [localCount, setLocalCount] = useState(0)
   const [covers, setCovers] = useState<Record<string, string>>({})
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     let cancelled = false
-    void listBirds()
-      .then((birds) => {
+    void loadBirdList()
+      .then((list) => {
         if (cancelled) return
-        setCards(birds)
+        setCards(list.cards)
+        setLocalCount(list.localCount)
         setReady(true)
       })
       .catch(() => {
@@ -41,20 +66,54 @@ export default function BirdListPage() {
     }
   }, [cards])
 
+  async function copyJson() {
+    setError('')
+    setNotice('')
+    const copied = await copyText(localCardsJson())
+    if (!copied) {
+      setError('Не удалось скопировать JSON.')
+      return
+    }
+    const remove = window.confirm('JSON скопирован. Удалить эти карточки из памяти браузера?')
+    if (!remove) {
+      setNotice('JSON скопирован.')
+      return
+    }
+    clearLocalCards()
+    try {
+      const list = await loadBirdList()
+      setCards(list.cards)
+      setLocalCount(list.localCount)
+      setNotice('JSON скопирован, карточки из памяти браузера удалены.')
+    } catch {
+      setError('JSON скопирован, но список не удалось обновить.')
+    }
+  }
+
   return (
     <PageFrame title="Карточки птиц">
       <div className="sheet-head">
         <div>
           <p className="eyebrow">Птицы</p>
           <h1>Карточки</h1>
-          <p className="lede">Названия, фотографии и ареал на карте. Карточки хранятся в этом браузере.</p>
+          <p className="lede">
+            Новые и изменённые карточки хранятся в браузере. Список показывает их вместе с остальными и сортирует по дате добавления.
+          </p>
         </div>
-        <Link className="primary-btn" to="/birds/new">
-          Новая карточка
-        </Link>
+        <div className="sheet-actions">
+          {localCount > 0 && (
+            <button type="button" className="ghost-btn" onClick={() => void copyJson()}>
+              Скопировать JSON
+            </button>
+          )}
+          <Link className="primary-btn" to="/birds/new">
+            Новая карточка
+          </Link>
+        </div>
       </div>
 
       {error && <p className="field-error">{error}</p>}
+      {notice && <p className="empty-note">{notice}</p>}
       {ready && !error && cards.length === 0 && (
         <p className="empty-note">Пока нет ни одной карточки. Добавьте первую — достаточно латинского названия.</p>
       )}
@@ -74,6 +133,7 @@ export default function BirdListPage() {
                   <span className="bird-card-body">
                     <span className={namedInRussian ? 'bird-card-title' : 'bird-card-title latin'}>{title}</span>
                     {namedInRussian && <span className="latin">{bird.latinName}</span>}
+                    <span className="bird-card-date">Добавлена {addedOn(bird.createdAt)}</span>
                   </span>
                 </Link>
               </li>

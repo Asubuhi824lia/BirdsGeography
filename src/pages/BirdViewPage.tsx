@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { getBird } from '../birds/db'
+import { getBird } from '../birds/storage'
 import { birdTitle } from '../birds/types'
 import type { BirdCard } from '../birds/types'
 import { PageFrame } from '../components/PageFrame'

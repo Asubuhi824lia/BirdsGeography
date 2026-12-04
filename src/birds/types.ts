@@ -30,6 +30,7 @@ export interface BirdSummary {
   id: string
   latinName: string
   russianName: string
+  createdAt: number
   updatedAt: number
   cover: Blob | null
 }

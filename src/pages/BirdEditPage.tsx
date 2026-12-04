@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { deleteBird, getBird, saveBird } from '../birds/db'
+import { deleteBird, getBird, saveBird } from '../birds/storage'
 import { GalleryField } from '../components/GalleryField'
 import type { GalleryItem } from '../components/GalleryField'
 import { PageFrame } from '../components/PageFrame'
@@ -82,8 +82,8 @@ export default function BirdEditPage() {
         createdAt,
       })
       navigate(`/birds/${cardId}`)
-    } catch {
-      setError('Не удалось сохранить карточку.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Не удалось сохранить карточку.')
       setSaving(false)
     }
   }
