@@ -67,7 +67,12 @@ export function RangeThumb({ regionIds, view }: { regionIds: string[]; view: Ran
   }, [regionIds, view])
 
   return (
-    <svg className="range-thumb" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} aria-hidden="true">
+    <svg
+      className="range-thumb"
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
       <g transform={`translate(${drawn.frame.x} ${drawn.frame.y}) scale(${drawn.frame.k})`}>
         <path className="sphere" d={sphere} />
         {lands.map((piece) => {

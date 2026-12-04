@@ -43,7 +43,7 @@ export interface BirdSummary {
   rangeView: RangeView | null
   createdAt: number
   updatedAt: number
-  cover: Blob | null
+  images: Blob[]
 }
 
 export function birdTitle(bird: { latinName: string; russianName: string }) {

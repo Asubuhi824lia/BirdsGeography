@@ -166,7 +166,7 @@ function toSummary(bird: BirdCard): BirdSummary {
     rangeView: bird.rangeView,
     createdAt: bird.createdAt,
     updatedAt: bird.updatedAt,
-    cover: bird.images[0]?.blob ?? null,
+    images: bird.images.map((image) => image.blob),
   }
 }
 

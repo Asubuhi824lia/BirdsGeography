@@ -10,12 +10,14 @@ export function RangeEditor({
   onToggle,
   onClear,
   onSaveView,
+  recallFrame = false,
 }: {
   selectedIds: string[]
   savedView?: RangeView | null
   onToggle: (id: string) => void
   onClear: () => void
   onSaveView: (view: RangeView) => void
+  recallFrame?: boolean
 }) {
   const selected = useMemo(() => regionsByIds(selectedIds), [selectedIds])
 
@@ -30,7 +32,13 @@ export function RangeEditor({
         onToggle={onToggle}
         onClear={onClear}
       />
-      <WorldMap selected={selected} focusSelection savedView={savedView} onSaveView={onSaveView} />
+      <WorldMap
+        selected={selected}
+        focusSelection
+        savedView={savedView}
+        onSaveView={onSaveView}
+        recallFrame={recallFrame}
+      />
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { geoEqualEarth, geoGraticule, geoPath } from 'd3-geo'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { inContinent } from '../data/continents'
 import { PLACES } from '../data/places'
 import { countryNameById, landPieces } from '../data/world'
@@ -136,11 +136,13 @@ export function WorldMap({
   focusSelection = false,
   savedView = null,
   onSaveView,
+  recallFrame = false,
 }: {
   selected: Region[]
   focusSelection?: boolean
   savedView?: RangeView | null
   onSaveView?: (view: RangeView) => void
+  recallFrame?: boolean
 }) {
   const frameRef = useRef<HTMLDivElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
@@ -436,6 +438,26 @@ export function WorldMap({
     onSaveView(view)
   }
 
+  function framedTransform() {
+    if (!prepared) return null
+    return savedView
+      ? viewToTransform(prepared.projection, savedView, size.width, size.height)
+      : fitToRegions(prepared.projection, selected, size.width, size.height)
+  }
+
+  function sameView(current: Transform, next: Transform) {
+    return Math.abs(current.k - next.k) < 0.02 && Math.abs(current.x - next.x) < 1 && Math.abs(current.y - next.y) < 1
+  }
+
+  function restoreFrame() {
+    const next = framedTransform()
+    if (!next) return
+    framedKey.current = frameKey
+    setTransform(next)
+  }
+
+  const frameTarget = recallFrame ? framedTransform() : null
+
   function zoomBy(factor: number) {
     const frame = frameRef.current
     if (!frame) return
@@ -507,22 +529,63 @@ export function WorldMap({
         </li>
       </ul>
       <div className="map-controls">
-        <button type="button" aria-label="Приблизить" onClick={() => zoomBy(1.4)} disabled={transform.k >= MAX_K - 0.01}>
+        <MapButton label="Приблизить" onClick={() => zoomBy(1.4)} disabled={transform.k >= MAX_K - 0.01}>
           +
-        </button>
-        <button type="button" aria-label="Отдалить" onClick={() => zoomBy(1 / 1.4)} disabled={transform.k <= MIN_K + 0.001}>
+        </MapButton>
+        <MapButton label="Отдалить" onClick={() => zoomBy(1 / 1.4)} disabled={transform.k <= MIN_K + 0.001}>
           −
-        </button>
-        <button
-          type="button"
-          aria-label="Вернуть обзор мира"
+        </MapButton>
+        <MapButton
+          label="Вернуть обзор мира"
           onClick={() => setTransform({ k: 1, x: 0, y: 0 })}
           disabled={transform.k === 1 && transform.x === 0 && transform.y === 0}
         >
-          <ResetIcon />
-        </button>
+          <WorldIcon />
+        </MapButton>
+        {recallFrame && (
+          <MapButton
+            label="Вернуть масштаб ареала"
+            onClick={restoreFrame}
+            disabled={!frameTarget || sameView(transform, frameTarget)}
+          >
+            <ResetIcon />
+          </MapButton>
+        )}
       </div>
     </div>
+  )
+}
+
+function MapButton({
+  label,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string
+  disabled?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <span className="map-control">
+      <button type="button" aria-label={label} disabled={disabled} onClick={onClick}>
+        {children}
+      </button>
+      <span className="map-tip" aria-hidden="true">
+        {label}
+      </span>
+    </span>
+  )
+}
+
+function WorldIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="5.7" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <ellipse cx="8" cy="8" rx="2.35" ry="5.7" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M2.3 8h11.4" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </svg>
   )
 }
 

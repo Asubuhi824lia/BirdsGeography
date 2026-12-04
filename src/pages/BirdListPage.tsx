@@ -3,8 +3,8 @@ import { Link } from 'react-router'
 import { clearLocalCards, loadBirdList, localCardsJson } from '../birds/storage'
 import { birdTitle } from '../birds/types'
 import type { BirdSummary } from '../birds/types'
+import { CardPreview } from '../components/CardPreview'
 import { PageFrame } from '../components/PageFrame'
-import { RangeThumb } from '../components/RangeThumb'
 
 function addedOn(timestamp: number) {
   return new Date(timestamp).toLocaleDateString('ru', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -31,7 +31,6 @@ async function copyText(text: string) {
 export default function BirdListPage() {
   const [cards, setCards] = useState<BirdSummary[]>([])
   const [localCount, setLocalCount] = useState(0)
-  const [covers, setCovers] = useState<Record<string, string>>({})
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -55,17 +54,6 @@ export default function BirdListPage() {
       cancelled = true
     }
   }, [])
-
-  useEffect(() => {
-    const next: Record<string, string> = {}
-    for (const bird of cards) {
-      if (bird.cover) next[bird.id] = URL.createObjectURL(bird.cover)
-    }
-    setCovers(next)
-    return () => {
-      for (const url of Object.values(next)) URL.revokeObjectURL(url)
-    }
-  }, [cards])
 
   async function copyJson() {
     setError('')
@@ -126,14 +114,7 @@ export default function BirdListPage() {
             return (
               <li key={bird.id}>
                 <Link className="bird-card" to={`/birds/${bird.id}`}>
-                  <span className="bird-card-media">
-                    {covers[bird.id] ? (
-                      <img src={covers[bird.id]} alt="" />
-                    ) : (
-                      <span className="cover-empty">Нет фото</span>
-                    )}
-                    <RangeThumb regionIds={bird.rangeRegionIds} view={bird.rangeView} />
-                  </span>
+                  <CardPreview images={bird.images} regionIds={bird.rangeRegionIds} view={bird.rangeView} />
                   <span className="bird-card-body">
                     <span className={namedInRussian ? 'bird-card-title' : 'bird-card-title latin'}>{title}</span>
                     {bird.alternativeNames.length > 0 && (

@@ -7,6 +7,7 @@ import { GalleryField } from '../components/GalleryField'
 import type { GalleryItem } from '../components/GalleryField'
 import { PageFrame } from '../components/PageFrame'
 import { RangeEditor } from '../components/RangeEditor'
+import { StressMarks } from '../components/StressMarks'
 
 export default function BirdEditPage() {
   const { id } = useParams()
@@ -139,15 +140,18 @@ export default function BirdEditPage() {
                 aria-invalid={error === 'Укажите латинское название.' || undefined}
               />
             </label>
-            <label className="field">
-              <span>Основное русское название</span>
-              <input
-                value={russianName}
-                onChange={(event) => setRussianName(event.target.value)}
-                autoComplete="off"
-                placeholder="Чёрный дрозд"
-              />
-            </label>
+            <div className="field">
+              <label>
+                <span>Основное русское название</span>
+                <input
+                  value={russianName}
+                  onChange={(event) => setRussianName(event.target.value)}
+                  autoComplete="off"
+                  placeholder="Чёрный дрозд"
+                />
+              </label>
+              <StressMarks value={russianName} onChange={setRussianName} hint />
+            </div>
             <fieldset className="field">
               <legend>Другие русские названия</legend>
               {alternatives.map((name, index) => (
@@ -169,6 +173,12 @@ export default function BirdEditPage() {
                   >
                     Убрать
                   </button>
+                  <StressMarks
+                    value={name}
+                    onChange={(next) =>
+                      setAlternatives((current) => current.map((item, itemIndex) => (itemIndex === index ? next : item)))
+                    }
+                  />
                 </div>
               ))}
               <button type="button" className="ghost-btn" onClick={() => setAlternatives((current) => [...current, ''])}>
@@ -202,6 +212,7 @@ export default function BirdEditPage() {
                 setRangeView(null)
               }}
               onSaveView={setRangeView}
+              recallFrame={editing}
             />
           </section>
 
