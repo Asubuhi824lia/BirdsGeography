@@ -1707,11 +1707,25 @@ h1 {
   border-radius: 18px;
   background: #fff;
   color: inherit;
-  text-decoration: none;
   overflow: hidden;
 }
 
 .set-card:hover { border-color: #cfc6b8; }
+
+.set-card-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+
+.set-card-match {
+  align-self: flex-start;
+  margin: 0 14px 14px;
+}
+
+.set-card:has(.set-card-match) .set-card-body { padding-bottom: 8px; }
 
 .set-card-map {
   display: block;
@@ -1939,4 +1953,267 @@ h1 {
   height: 18px;
   margin: 0 4px;
   accent-color: var(--ink);
+}
+
+.match-app {
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr) minmax(260px, 360px);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "top top top"
+    "deck map slots";
+}
+
+.match-top {
+  grid-area: top;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px 14px;
+  text-align: center;
+}
+
+.match-guide {
+  margin: 0;
+  max-width: 46rem;
+  font-family: var(--serif);
+  font-size: clamp(1.15rem, 1.7vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.match-app .map-frame { align-self: start; }
+
+.match-deck {
+  grid-area: deck;
+  border-left: 0;
+  border-right: 1px solid var(--line);
+}
+
+.match-slots { grid-area: slots; }
+
+.match-deck .set-species,
+.match-slots .set-species {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0 18px;
+  overflow: auto;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.match-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(46rem, 100%);
+}
+
+.match-result-line {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.55rem, 2.4vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.match-errors {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.match-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.match-deck .species-copy { container-type: inline-size; }
+
+.match-deck .species-title-line,
+.match-deck .name-with-note,
+.match-deck .bird-card-title,
+.match-deck .species-copy .latin {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.match-deck .bird-card-title,
+.match-deck .species-copy .latin { overflow-wrap: anywhere; }
+
+.match-deck .bird-card-title { font-size: clamp(13px, 9.5cqi, 1.15rem); }
+
+.match-deck .species-copy .latin { font-size: clamp(12px, 11cqi, 1rem); }
+
+.match-deck { container-type: inline-size; }
+
+@container (max-width: 280px) {
+  .match-deck .match-card { grid-template-columns: 1fr; }
+  .match-deck .species-photo,
+  .match-deck .species-photo-empty {
+    width: 72px;
+    height: 72px;
+  }
+}
+
+.match-card {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  touch-action: none;
+  user-select: none;
+}
+
+.match-deck .match-card {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  cursor: grab;
+}
+
+.match-deck .match-card.is-lifted { opacity: 0.28; }
+
+.match-deck .match-card .species-photo,
+.match-ghost .species-photo,
+.match-slot .species-photo {
+  width: 88px;
+  height: 88px;
+}
+
+.match-slot {
+  position: relative;
+  min-height: 104px;
+  padding: 8px;
+  border: 2px solid var(--slot, var(--line));
+  border-radius: 16px;
+  background: transparent;
+}
+
+.match-slot.is-filled { background: #fff; }
+
+.match-slot:hover,
+.match-slot.is-hot {
+  box-shadow: 0 0 0 2px var(--slot, var(--ink));
+}
+
+.match-slot.is-wrong { animation: match-shake 460ms ease; }
+
+.match-miss {
+  position: absolute;
+  inset: -4px;
+  border: 2px solid var(--country);
+  border-radius: 18px;
+  pointer-events: none;
+  animation: match-miss 520ms ease forwards;
+}
+
+.match-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 16px 36px rgba(28, 40, 36, 0.18);
+  pointer-events: none;
+}
+
+.match-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(28, 40, 36, 0.28);
+}
+
+.match-dialog {
+  position: relative;
+  width: min(420px, 100%);
+  padding: 22px 22px 18px;
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px rgba(28, 40, 36, 0.18);
+}
+
+.match-dialog h2 {
+  margin: 0;
+  padding-right: 36px;
+  font-family: var(--serif);
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.match-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.match-close:hover { background: var(--sunken); }
+
+.match-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.match-dialog .match-errors { margin: 8px 0 0; }
+
+.match-dialog .match-actions { margin-top: 18px; }
+
+@keyframes match-shake {
+  0%, 100% { transform: translateX(0); }
+  18% { transform: translateX(-7px); }
+  36% { transform: translateX(6px); }
+  54% { transform: translateX(-4px); }
+  72% { transform: translateX(3px); }
+}
+
+@keyframes match-miss {
+  0%, 65% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .match-slot.is-wrong,
+  .match-miss { animation: none; }
+}
+
+/* 320 + 360 + 360: the map is narrower than the right column below this width. */
+@media (max-width: 1039px) {
+  .match-app {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto minmax(0, 1fr) minmax(180px, 34dvh);
+    grid-template-areas:
+      "top top"
+      "deck slots"
+      "map map";
+  }
+
+  .match-deck { border-right: 1px solid var(--line); }
+  .match-slots { border-left: 0; }
 }

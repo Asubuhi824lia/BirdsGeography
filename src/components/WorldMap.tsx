@@ -90,7 +90,7 @@ function markerPoint(path: GeoPath, region: Region) {
   return best
 }
 
-function anchorMarker(item: MapSpecies, path: GeoPath, transform: Transform) {
+function anchorMarker(item: MapSpecies, path: GeoPath, transform: Transform, placesOnly: boolean) {
   let anchor: { x: number; y: number; area: number; name: string } | null = null
   let regionCount = 0
   for (const region of item.regions) {
@@ -101,11 +101,17 @@ function anchorMarker(item: MapSpecies, path: GeoPath, transform: Transform) {
     anchor = point
   }
   if (!anchor) return null
+  const names = placesOnly ? [...new Set(item.regions.map((region) => region.name))] : [item.name]
   return {
     id: item.id,
     tip: {
-      labels: [{ id: item.id, name: item.name, kind: 'country' as const, color: item.color }],
-      hint: regionCount === 1 ? anchor.name : undefined,
+      labels: names.map((name, index) => ({
+        id: placesOnly ? `${item.id}:${index}` : item.id,
+        name,
+        kind: placesOnly ? ('place' as const) : ('country' as const),
+        color: item.color,
+      })),
+      hint: placesOnly || regionCount !== 1 ? undefined : anchor.name,
     },
     x: anchor.x * transform.k + transform.x,
     y: anchor.y * transform.k + transform.y,
@@ -166,7 +172,7 @@ const LandLayer = memo(function LandLayer({
         className={painted ? `zone${marks ? '' : ` zone-${painted.kind}`}${hot ? ' is-hot' : ''}${quiet ? ' is-quiet' : ''}` : 'land'}
         style={tone ? { fill: tone } : undefined}
         pointerEvents={painted ? 'auto' : 'none'}
-        aria-label={painted ? painted.labels.map((label) => label.name).join(', ') : undefined}
+        aria-label={painted ? [...new Set(painted.labels.map((label) => label.name))].join(', ') : undefined}
         aria-hidden={painted ? undefined : true}
         onPointerEnter={
           painted && piece.countryId
@@ -216,7 +222,7 @@ const PlaceLayer = memo(function PlaceLayer({
         d={place.d}
         className={`place-zone${hot ? ' is-hot' : ''}${quiet ? ' is-quiet' : ''}`}
         style={tone ? { fill: tone, fillOpacity: 1 } : undefined}
-        aria-label={painted?.map((mark) => mark.name).join(', ') || place.name}
+        aria-label={[...new Set(painted?.map((mark) => mark.name) ?? [place.name])].join(', ') || place.name}
         onPointerEnter={(event) => onEnter(place.id, place.name, event)}
         onPointerMove={(event) => onMove(place.id, event)}
         onPointerLeave={() => onLeave(place.id)}
@@ -263,6 +269,7 @@ export function WorldMap({
   activeSpeciesIds = [],
   onSpeciesPoint,
   onSpeciesPick,
+  labelMode = 'species',
 }: {
   selected: Region[]
   focusSelection?: boolean
@@ -273,6 +280,7 @@ export function WorldMap({
   activeSpeciesIds?: string[]
   onSpeciesPoint?: (ids: string[]) => void
   onSpeciesPick?: (id: string) => void
+  labelMode?: 'species' | 'place'
 }) {
   const frameRef = useRef<HTMLDivElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
@@ -308,7 +316,8 @@ export function WorldMap({
             break
           }
           if (!hit || marks.some((mark) => mark.id === item.id)) continue
-          marks.push({ id: item.id, name: item.name, color: item.color })
+          const placeName = countryNameById.get(piece.countryId) || 'Место'
+          marks.push({ id: item.id, name: labelMode === 'place' ? placeName : item.name, color: item.color })
         }
         if (marks.length === 0) continue
         const labels = marks.map((mark) => ({ id: mark.id, name: mark.name, kind: 'country' as const, color: mark.color }))
@@ -347,7 +356,7 @@ export function WorldMap({
     }
 
     return next
-  }, [selected, species])
+  }, [labelMode, selected, species])
 
   const placeMarks = useMemo(() => {
     if (!species) return EMPTY_MARKS
@@ -357,12 +366,12 @@ export function WorldMap({
         if (region.kind !== 'place') continue
         const marks = next.get(region.id) ?? []
         if (marks.some((mark) => mark.id === item.id)) continue
-        marks.push({ id: item.id, name: item.name, color: item.color })
+        marks.push({ id: item.id, name: labelMode === 'place' ? region.name : item.name, color: item.color })
         next.set(region.id, marks)
       }
     }
     return next
-  }, [species])
+  }, [labelMode, species])
 
   const prepared = useMemo(() => {
     if (size.width < 2 || size.height < 2) return null
@@ -409,10 +418,10 @@ export function WorldMap({
     return activeSpeciesIds.flatMap((id) => {
       const item = species.find((entry) => entry.id === id)
       if (!item) return []
-      const marker = anchorMarker(item, path, transform)
+      const marker = anchorMarker(item, path, transform, labelMode === 'place')
       return marker ? [marker] : []
     })
-  }, [activeSpeciesIds, prepared, species, transform])
+  }, [activeSpeciesIds, labelMode, prepared, species, transform])
 
   const placeTip = useCallback((el: HTMLElement | null, x: number, y: number) => {
     const frame = frameRef.current
@@ -485,13 +494,13 @@ export function WorldMap({
       setHotKey(placeId)
       setTip({
         labels: painted?.length
-          ? painted.map((mark) => ({ id: mark.id, name: mark.name, kind: 'place', color: mark.color }))
-          : [{ id: placeId, name, kind: 'place' }],
-        hint: painted?.length ? name : undefined,
+          ? painted.map((mark) => ({ id: mark.id, name: mark.name, kind: 'place' as const, color: mark.color }))
+          : [{ id: placeId, name, kind: 'place' as const }],
+        hint: labelMode === 'place' || !painted?.length ? undefined : name,
       })
       if (painted?.length) onSpeciesPoint?.(painted.map((mark) => mark.id))
     },
-    [localPoint, onSpeciesPoint, placeMarks],
+    [labelMode, localPoint, onSpeciesPoint, placeMarks],
   )
 
   const movePlace = useCallback(

@@ -19,17 +19,24 @@ function SetCard({ set, birds }: { set: BirdSet; birds: BirdSummary[] }) {
   )
   return (
     <li>
-      <Link className="set-card" to={`/sets/${set.id}`}>
-        <span className="set-card-map">
-          <RangeThumb regionIds={[]} view={null} layers={layers} crop="meet" />
-        </span>
-        <span className="set-card-body">
-          <span className="set-card-theme">{set.theme}</span>
-          <span className="set-card-meta">
-            Создана {createdOn(set.createdAt)} · {speciesCountLabel(members.length)}
+      <article className="set-card">
+        <Link className="set-card-main" to={`/sets/${set.id}`}>
+          <span className="set-card-map">
+            <RangeThumb regionIds={[]} view={null} layers={layers} crop="meet" />
           </span>
-        </span>
-      </Link>
+          <span className="set-card-body">
+            <span className="set-card-theme">{set.theme}</span>
+            <span className="set-card-meta">
+              Создана {createdOn(set.createdAt)} · {speciesCountLabel(members.length)}
+            </span>
+          </span>
+        </Link>
+        {members.length > 0 && (
+          <Link className="text-link set-card-match" to={`/sets/${set.id}/match`}>
+            Сопоставить
+          </Link>
+        )}
+      </article>
     </li>
   )
 }

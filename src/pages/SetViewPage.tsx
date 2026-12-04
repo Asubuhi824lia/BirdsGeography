@@ -186,6 +186,11 @@ export default function SetViewPage() {
               Подборки
             </Link>
             <span className="panel-links">
+              {members.length > 0 && (
+                <Link className="text-link" to={`/sets/${set.id}/match`}>
+                  Сопоставить
+                </Link>
+              )}
               <Link className="text-link" to={`/sets/${set.id}/edit`}>
                 Изменить
               </Link>
