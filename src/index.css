@@ -1830,6 +1830,42 @@ h1 {
 
 .set-range-toggle:hover { text-decoration: underline; }
 
+.order-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 0;
+}
+
+.order-tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.order-tab.is-on {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #f6f3ec;
+}
+
+.order-tab .latin { font-style: italic; }
+
+.order-tab-picked {
+  color: var(--continent);
+  font-variant-numeric: tabular-nums;
+}
+
+.order-tab.is-on .order-tab-picked { color: #f6f3ec; }
+
 .pick-list {
   list-style: none;
   margin: 12px 0 0;

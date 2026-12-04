@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { loadBirdList } from '../birds/storage'
@@ -7,6 +7,49 @@ import type { BirdSummary } from '../birds/types'
 import { BirdNames } from '../components/BirdNames'
 import { BirdPhoto } from '../components/BirdPhoto'
 import { PageFrame } from '../components/PageFrame'
+
+function foldRank(value: string) {
+  return value.trim().replace(/\s+/g, ' ').replaceAll('\u0301', '').toLocaleLowerCase('ru')
+}
+
+interface OrderTab {
+  key: string
+  title: string
+  latin: boolean
+  birds: BirdSummary[]
+}
+
+function orderTabs(birds: BirdSummary[]): OrderTab[] {
+  const unsorted: BirdSummary[] = []
+  const orders = new Map<string, OrderTab>()
+  for (const bird of birds) {
+    const key = foldRank(bird.orderLatin) || foldRank(bird.orderRussian)
+    if (!key) {
+      unsorted.push(bird)
+      continue
+    }
+    const existing = orders.get(key)
+    if (existing) {
+      existing.birds.push(bird)
+      if (existing.latin && bird.orderRussian.trim()) {
+        existing.title = bird.orderRussian.trim()
+        existing.latin = false
+      }
+      continue
+    }
+    const russian = bird.orderRussian.trim()
+    orders.set(key, {
+      key,
+      title: russian || bird.orderLatin.trim(),
+      latin: !russian,
+      birds: [bird],
+    })
+  }
+  const named = [...orders.values()].sort((a, b) =>
+    a.title.replaceAll('\u0301', '').localeCompare(b.title.replaceAll('\u0301', ''), 'ru', { sensitivity: 'base' }),
+  )
+  return unsorted.length > 0 ? [{ key: 'unsorted', title: 'Без отряда', latin: false, birds: unsorted }, ...named] : named
+}
 
 export default function SetEditPage() {
   const { id } = useParams()
@@ -19,6 +62,7 @@ export default function SetEditPage() {
   const [missing, setMissing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [chosenTab, setChosenTab] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -83,6 +127,8 @@ export default function SetEditPage() {
     }
   }
 
+  const tabs = useMemo(() => orderTabs(birds), [birds])
+  const activeTab = tabs.find((tab) => tab.key === chosenTab) ?? tabs[0]
   const title = id ? 'Изменение подборки' : 'Новая подборка'
 
   if (missing) {
@@ -135,9 +181,37 @@ export default function SetEditPage() {
           </label>
           <div className="block">
             <h2 className="is-required">Виды</h2>
-            <p className="lede">Отметьте хотя бы одну карточку. Порядок выбора задаёт цвета ареалов на карте.</p>
-            <ul className={birdIds.length > 0 ? 'pick-list is-required-box is-valid' : 'pick-list is-required-box'}>
-              {birds.map((bird) => {
+            <p className="lede">
+              {tabs.length > 1
+                ? 'Отметьте хотя бы одну карточку. Вкладки — это отряды, выбор с разных вкладок сохраняется. Порядок выбора задаёт цвета ареалов на карте.'
+                : 'Отметьте хотя бы одну карточку. Порядок выбора задаёт цвета ареалов на карте.'}
+            </p>
+            {tabs.length > 1 && (
+              <div className="order-tabs" role="tablist" aria-label="Отряды">
+                {tabs.map((tab) => {
+                  const picked = tab.birds.filter((bird) => birdIds.includes(bird.id)).length
+                  const current = tab.key === activeTab?.key
+                  return (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={current}
+                      className={current ? 'order-tab is-on' : 'order-tab'}
+                      onClick={() => setChosenTab(tab.key)}
+                    >
+                      <span className={tab.latin ? 'latin' : undefined}>{tab.title}</span>
+                      {picked > 0 && <span className="order-tab-picked">{picked}</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+            <ul
+              className={birdIds.length > 0 ? 'pick-list is-required-box is-valid' : 'pick-list is-required-box'}
+              role={tabs.length > 1 ? 'tabpanel' : undefined}
+            >
+              {(activeTab?.birds ?? birds).map((bird) => {
                 const checked = birdIds.includes(bird.id)
                 const color = checked ? speciesColor(birdIds.indexOf(bird.id)) : undefined
                 return (
