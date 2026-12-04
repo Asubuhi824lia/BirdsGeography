@@ -324,6 +324,37 @@ h1 {
 .swatch-country { background: var(--country); }
 .swatch-place { background: var(--place); }
 
+.count {
+  flex: none;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+}
+
+.row > span:first-of-type { min-width: 0; }
+
+.row .count,
+.section-head .count { margin-left: auto; }
+
+.section-head .count + .badge { margin-left: 6px; }
+
+.tag .count {
+  margin-left: 4px;
+  height: 1.15rem;
+  min-width: 1.15rem;
+  background: rgba(28, 40, 36, 0.1);
+  color: var(--ink);
+}
+
 .badge {
   margin-left: auto;
   min-width: 1.35rem;
@@ -498,6 +529,25 @@ h1 {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.tip-line > span:first-of-type { min-width: 0; }
+
+.tip-count {
+  flex: none;
+  margin-left: auto;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(246, 243, 236, 0.16);
+  color: #f6f3ec;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
 }
 
 .tip-line + .tip-line { margin-top: 4px; }
@@ -924,6 +974,14 @@ button.text-link {
   font-size: 1.45rem;
   font-weight: 600;
   letter-spacing: -0.03em;
+}
+
+.block h3 {
+  margin: 4px 0 8px;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .field {

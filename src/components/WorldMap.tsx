@@ -5,6 +5,7 @@ import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { inContinent } from '../data/continents'
 import { PLACES } from '../data/places'
 import { countryNameById, landPieces } from '../data/world'
+import { speciesCountLabel } from '../birds/sets'
 import type { RangeView } from '../birds/types'
 import { kindRank, type PoliticalRegion, type Region, type RegionKind } from '../kinds'
 import {
@@ -232,12 +233,39 @@ const PlaceLayer = memo(function PlaceLayer({
   })
 })
 
+function TipBody({ tip, regionCounts }: { tip: TipState; regionCounts?: ReadonlyMap<string, number> }) {
+  return (
+    <>
+      {tip.labels.map((label) => {
+        const count = regionCounts?.get(label.id) ?? 0
+        return (
+          <div className="tip-line" key={label.id}>
+            <i
+              className={label.color ? 'swatch' : `swatch swatch-${label.kind}`}
+              style={label.color ? { background: label.color } : undefined}
+            />
+            <span>{label.name}</span>
+            {count > 0 && (
+              <span className="tip-count" title={speciesCountLabel(count)}>
+                {count}
+              </span>
+            )}
+          </div>
+        )
+      })}
+      {tip.hint && <div className="tip-hint">{tip.hint}</div>}
+    </>
+  )
+}
+
 function AnchoredTip({
   marker,
   place,
+  regionCounts,
 }: {
   marker: { id: string; tip: TipState; x: number; y: number }
   place: (el: HTMLElement | null, x: number, y: number) => void
+  regionCounts?: ReadonlyMap<string, number>
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -245,16 +273,7 @@ function AnchoredTip({
   }, [marker.tip, marker.x, marker.y, place])
   return (
     <div ref={ref} className="tip is-on" role="tooltip">
-      {marker.tip.labels.map((label) => (
-        <div className="tip-line" key={label.id}>
-          <i
-            className={label.color ? 'swatch' : `swatch swatch-${label.kind}`}
-            style={label.color ? { background: label.color } : undefined}
-          />
-          <span>{label.name}</span>
-        </div>
-      ))}
-      {marker.tip.hint && <div className="tip-hint">{marker.tip.hint}</div>}
+      <TipBody tip={marker.tip} regionCounts={regionCounts} />
     </div>
   )
 }
@@ -270,6 +289,7 @@ export function WorldMap({
   onSpeciesPoint,
   onSpeciesPick,
   labelMode = 'species',
+  regionCounts,
 }: {
   selected: Region[]
   focusSelection?: boolean
@@ -281,6 +301,7 @@ export function WorldMap({
   onSpeciesPoint?: (ids: string[]) => void
   onSpeciesPick?: (id: string) => void
   labelMode?: 'species' | 'place'
+  regionCounts?: ReadonlyMap<string, number>
 }) {
   const frameRef = useRef<HTMLDivElement>(null)
   const tipRef = useRef<HTMLDivElement>(null)
@@ -719,19 +740,10 @@ export function WorldMap({
         </svg>
       )}
       <div ref={tipRef} className={tip ? 'tip is-on' : 'tip'} role="tooltip">
-        {tip?.labels.map((label) => (
-          <div className="tip-line" key={label.id}>
-            <i
-              className={label.color ? 'swatch' : `swatch swatch-${label.kind}`}
-              style={label.color ? { background: label.color } : undefined}
-            />
-            <span>{label.name}</span>
-          </div>
-        ))}
-        {tip?.hint && <div className="tip-hint">{tip.hint}</div>}
+        {tip && <TipBody tip={tip} regionCounts={regionCounts} />}
       </div>
       {parkedMarkers.map((marker) => (
-        <AnchoredTip key={marker.id} marker={marker} place={placeTip} />
+        <AnchoredTip key={marker.id} marker={marker} place={placeTip} regionCounts={regionCounts} />
       ))}
       {!species && (
         <ul className="legend">

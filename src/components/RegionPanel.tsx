@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { speciesCountLabel } from '../birds/sets'
 import { SECTION_TITLE } from '../kinds'
 import type { ReactNode } from 'react'
 import type { PlaceRegion, PoliticalRegion, Region, RegionKind } from '../kinds'
@@ -12,6 +13,8 @@ interface RegionPanelProps {
   onClear: () => void
   variant?: 'atlas' | 'embedded'
   headerExtra?: ReactNode
+  speciesCounts?: Map<string, number>
+  kindCounts?: Partial<Record<RegionKind, number>>
 }
 
 function normalize(value: string) {
@@ -20,6 +23,23 @@ function normalize(value: string) {
 
 function byName(a: { name: string }, b: { name: string }) {
   return a.name.localeCompare(b.name, 'ru')
+}
+
+function pinKnown(items: Region[], counts?: Map<string, number>) {
+  if (!counts) return items
+  const known: Region[] = []
+  const rest: Region[] = []
+  for (const item of items) ((counts.get(item.id) ?? 0) > 0 ? known : rest).push(item)
+  return [...known, ...rest]
+}
+
+function SpeciesCount({ count }: { count: number }) {
+  if (count <= 0) return null
+  return (
+    <span className="count" title={speciesCountLabel(count)}>
+      {count}
+    </span>
+  )
 }
 
 export function RegionPanel({
@@ -31,6 +51,8 @@ export function RegionPanel({
   onClear,
   variant = 'atlas',
   headerExtra,
+  speciesCounts,
+  kindCounts,
 }: RegionPanelProps) {
   const [query, setQuery] = useState('')
   const [collapsed, setCollapsed] = useState<Record<RegionKind, boolean>>({
@@ -57,13 +79,13 @@ export function RegionPanel({
     items: Region[]
     note?: string
   }> = [
-    { kind: 'continent', items: continents },
+    { kind: 'continent', items: pinKnown(continents, speciesCounts) },
     {
       kind: 'place',
-      items: [...places].sort(byName),
+      items: pinKnown([...places].sort(byName), speciesCounts),
       note: 'Контуры мест схематичные — это узнаваемые пределы, не государственные границы.',
     },
-    { kind: 'country', items: countries },
+    { kind: 'country', items: pinKnown(countries, speciesCounts) },
   ]
 
   const groups = sections.map((section) => ({
@@ -111,6 +133,7 @@ export function RegionPanel({
             {tags.map((tag) => (
               <span key={tag.id} className={`tag tag-${tag.kind}`}>
                 {tag.name}
+                <SpeciesCount count={speciesCounts?.get(tag.id) ?? 0} />
                 <button
                   type="button"
                   aria-label={`Исключить ${tag.name}`}
@@ -162,6 +185,7 @@ export function RegionPanel({
                 <Chevron open={expanded} />
                 <i className={`swatch swatch-${group.kind}`} />
                 <span>{SECTION_TITLE[group.kind]}</span>
+                <SpeciesCount count={kindCounts?.[group.kind] ?? 0} />
                 {selectedCount > 0 && <span className="badge">{selectedCount}</span>}
               </button>
               {expanded && (
@@ -178,6 +202,7 @@ export function RegionPanel({
                               onChange={() => onToggle(region.id)}
                             />
                             <span>{region.name}</span>
+                            <SpeciesCount count={speciesCounts?.get(region.id) ?? 0} />
                           </label>
                         </li>
                       )
