@@ -12,3 +12,9 @@ npm run dev
 ```
 
 Приложение открывается на [http://localhost:5173](http://localhost:5173).
+
+## Ключи JSON-данных в localStorage
+
+**Карточки**: `birds-geography.cards`
+
+**Подборки**: `birds-geography.sets`
